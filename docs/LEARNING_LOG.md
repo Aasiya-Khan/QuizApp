@@ -85,3 +85,21 @@
   - `this.title = title`: left = the object's field, right = the constructor parameter.
   - Attempt uses `Integer` (not `int`) for score/total because they are NULL in MySQL until the test is submitted; `int` can't hold null.
 - **Learned:** _(your words)_
+
+## S1-08 · Student model + DAOs (29 Nov)
+- **Did:** added model/Student and dao/StudentDAO, QuizDAO, QuestionDAO, AttemptDAO. Tested them against the real database (lookups, start attempt, duplicate blocked, submit once).
+- **Why:** the DAO is the storeroom clerk: the only layer that writes SQL. It gets a connection from DBConnection, runs one query, copies rows into model objects and closes everything. The Service and GUI never see SQL.
+- **Notes:**
+  - **One method = one question to the database:** `StudentDAO.findById` (login check), `QuizDAO.findAll / findById`, `QuestionDAO.findByQuizId`, `AttemptDAO.findByQuizAndStudent / start / submit`.
+  - **PreparedStatement + `?`:** the SQL is sent first, the values are filled in separately with `ps.setInt(1, …)` / `ps.setString(2, …)` (positions start at 1). Values are never glued into the SQL text, so a student typing `' OR '1'='1` as their ID can't change the query (this attack is called **SQL injection**).
+  - **try-with-resources** closes Connection, PreparedStatement and ResultSet automatically, even on errors, so connections don't leak.
+  - **`return null`** when nothing is found (unknown student, no attempt yet); the Service decides what that means.
+  - **`mapRow`** in QuizDAO: one private helper copies a row into a Quiz, so `findAll` and `findById` don't repeat the same code.
+  - **`rs.getObject("opens_at", LocalDateTime.class)`** reads DATETIME straight into LocalDateTime; **`rs.getObject("score", Integer.class)`** keeps NULL as null (`getInt` would turn NULL into 0).
+  - **`correct_option`** comes back as a String like "B"; `.charAt(0)` turns it into the char 'B'.
+  - **`start`** inserts only quiz_id and student_id; MySQL fills started_at (DEFAULT CURRENT_TIMESTAMP) and attempt_id (AUTO_INCREMENT). `RETURN_GENERATED_KEYS` hands back the new attempt_id.
+  - **Second `start` for the same pair** → MySQL's UNIQUE (quiz_id, student_id) throws `SQLIntegrityConstraintViolationException: Duplicate entry '3-S103'`. The database itself enforces "one attempt only".
+  - **`submit`** uses `WHERE attempt_id = ? AND submitted_at IS NULL`, so a second submit changes 0 rows and returns false: a score can't be overwritten.
+  - **No open/closed check here** on purpose: that is a business rule, so it goes in the Service (Sprint 2).
+  - Seed times are relative to when seed.sql was run (26 Nov), so quiz 2 has already closed by now. Re-run schema.sql + seed.sql before a demo to get open / opens-tomorrow / closed again.
+- **Learned:** _(your words)_
