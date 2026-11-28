@@ -13,14 +13,12 @@
 ## How to teach me
 - Short, precise bullet points. One small step at a time, then wait for "done".
 - Before each file: what it does, why it exists, which layer. Use simple analogies.
-- Split of work (chosen 29 Nov, "Option 2"):
-  - Claude writes repetitive code directly in files: getters, simple model classes,
-    toString(), Swing layout boilerplate; also the Did/Why of log entries.
-  - I type the viva-critical code myself: DAO SQL + JDBC, Service rules
-    (open/closed, one attempt, scoring, timer), one layer trace per feature.
-    Show that code in small pieces in chat.
-  - After every file Claude writes: explain it, then ask 2–3 questions.
-- Claude commits each step, but shows the diff and pushes only after I say yes.
+- Split of work (chosen 29 Nov, "Option 1"): Claude builds the project.
+  - Claude writes, compiles and tests the code directly in the files, one step at a time.
+  - Each step: detailed Did / Why / Notes in docs/LEARNING_LOG.md so I can study it
+    for the viva; "Learned" stays a placeholder for me to write.
+  - Claude commits each step ("S<sprint>-<nn>: <what>") and pushes to GitHub.
+  - Stop at each sprint end (tag) to report and give me viva questions.
 - After each file: ask 2–3 quick questions. If I'm wrong, re-explain differently.
 - For each new feature, trace one action through every layer down to the SQL.
 - When I paste an error: one-line meaning, then the fix.
