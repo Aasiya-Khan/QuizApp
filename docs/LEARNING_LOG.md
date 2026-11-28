@@ -103,3 +103,32 @@
   - **No open/closed check here** on purpose: that is a business rule, so it goes in the Service (Sprint 2).
   - Seed times are relative to when seed.sql was run (26 Nov), so quiz 2 has already closed by now. Re-run schema.sql + seed.sql before a demo to get open / opens-tomorrow / closed again.
 - **Learned:** _(your words)_
+
+## S2-01 · Exam rules as pure functions + tests (29 Nov)
+- **Did:** added model/QuizStatus (NOT_OPEN_YET / OPEN / CLOSED), service/QuizRules and test QuizRulesTest (13 tests, all pass). Added the Surefire plugin to pom.xml so `mvn test` runs JUnit 5.
+- **Why:** the rules are the heart of the exam, so they live in one small class with no database and no clock. Same inputs → same answer, which makes them easy to test and easy to explain.
+- **Notes:**
+  - **status:** open from opens_at (inclusive) to closes_at (exclusive). Exactly 12:00 when it closes at 12:00 → CLOSED.
+  - **deadline:** started_at + duration_minutes, but never after closes_at. A student who starts at 11:50 on a quiz that closes at 12:00 gets 10 minutes, not 30.
+  - **isLate:** answers count until deadline + 30 s (GRACE_SECONDS), so the GUI's auto-submit has time to reach the server.
+  - **score:** one mark per correct letter; unanswered = missing from the map = 0; 'b' counts as 'B'.
+  - **enum:** a fixed list of named values. Safer than strings like "open", because a typo won't compile.
+  - **final class + private constructor:** QuizRules only has static methods, so nobody needs (or can make) a QuizRules object.
+  - **Tests** check the edges (one minute before opening, exactly at opening, exactly at closing), because bugs hide at boundaries.
+  - **How to run the tests in IntelliJ:** right-click src/test/java → Run 'All Tests'.
+- **Learned:** _(your words)_
+
+## S2-02 · QuizService (the chef) + service tests (29 Nov)
+- **Did:** added service/QuizService, service/QuizException, dao/TimeDAO, model/QuizSession, model/QuizResult and test QuizServiceTest (14 tests, all pass). Also ran the real service against MySQL: status of all 3 quizzes, closed quiz refused, start → submit → score 2/3, second attempt refused (practice row deleted afterwards).
+- **Why:** the GUI should only say "log in", "start quiz 1", "submit these answers". The Service decides whether that's allowed, using the DAOs for data and QuizRules for the rules.
+- **Notes:**
+  - **login:** blank → "Please enter your student ID"; unknown → "Student ID not found". Spaces are trimmed.
+  - **startQuiz checks, in order:** quiz exists → OPEN → has questions → not already submitted → time not up. Then it returns a QuizSession (attemptId, quiz, questions, deadline) for the GUI.
+  - **Resume:** if a started attempt was never submitted (laptop crashed), the student continues the same attempt with the original deadline: no extra time, still one attempt.
+  - **submit:** refuses late answers, scores with QuizRules.score, saves with AttemptDAO.submit; a second submit is refused and the first score is kept.
+  - **Two safety nets for "one attempt":** the Service checks first, and MySQL's UNIQUE key catches the rare case where two clicks race past the check (SQLIntegrityConstraintViolationException → friendly message).
+  - **Official clock = MySQL's NOW()** (TimeDAO). Student laptops may show the wrong time; quiz times were created with MySQL's clock. Like the exam hall wall clock vs. each student's watch.
+  - **QuizException:** every problem becomes one exception with a message ready to show; the GUI only catches this one type. SQLState "08…" (connection failed) becomes "Cannot reach the quiz server. Check the server IP…".
+  - **Two constructors:** `new QuizService()` uses the real DAOs; tests pass in fake DAOs. This is called **dependency injection**: the chef is handed its clerks instead of hiring them itself.
+  - **Fake DAOs in tests** extend the real DAO and override its methods to keep data in memory, so the tests run without MySQL, in under a second, and can set "now" to any time.
+- **Learned:** _(your words)_

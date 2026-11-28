@@ -1,0 +1,165 @@
+package com.quizapp.service;
+
+import com.quizapp.dao.AttemptDAO;
+import com.quizapp.dao.QuestionDAO;
+import com.quizapp.dao.QuizDAO;
+import com.quizapp.dao.StudentDAO;
+import com.quizapp.dao.TimeDAO;
+import com.quizapp.model.Attempt;
+import com.quizapp.model.Question;
+import com.quizapp.model.Quiz;
+import com.quizapp.model.QuizResult;
+import com.quizapp.model.QuizSession;
+import com.quizapp.model.QuizStatus;
+import com.quizapp.model.Student;
+
+import java.sql.SQLException;
+import java.sql.SQLIntegrityConstraintViolationException;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Map;
+
+// The chef: takes the GUI's order, asks the DAOs (clerks) for ingredients,
+// applies the exam rules (QuizRules) and returns a ready plate or a clear QuizException.
+public class QuizService {
+
+    private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("d MMM, HH:mm");
+
+    private final StudentDAO studentDAO;
+    private final QuizDAO quizDAO;
+    private final QuestionDAO questionDAO;
+    private final AttemptDAO attemptDAO;
+    private final TimeDAO timeDAO;
+
+    // Used by the real app: real DAOs that talk to MySQL.
+    public QuizService() {
+        this(new StudentDAO(), new QuizDAO(), new QuestionDAO(), new AttemptDAO(), new TimeDAO());
+    }
+
+    // Used by tests: pass in fake DAOs that keep data in memory instead of MySQL.
+    public QuizService(StudentDAO studentDAO, QuizDAO quizDAO, QuestionDAO questionDAO,
+                       AttemptDAO attemptDAO, TimeDAO timeDAO) {
+        this.studentDAO = studentDAO;
+        this.quizDAO = quizDAO;
+        this.questionDAO = questionDAO;
+        this.attemptDAO = attemptDAO;
+        this.timeDAO = timeDAO;
+    }
+
+    // Login: the ID must be on the class list.
+    public Student login(String studentId) throws QuizException {
+        if (studentId == null || studentId.isBlank()) {
+            throw new QuizException("Please enter your student ID.");
+        }
+        String id = studentId.trim();
+        try {
+            Student student = studentDAO.findById(id);
+            if (student == null) {
+                throw new QuizException("Student ID not found: " + id);
+            }
+            return student;
+        } catch (SQLException e) {
+            throw databaseError(e);
+        }
+    }
+
+    public List<Quiz> listQuizzes() throws QuizException {
+        try {
+            return quizDAO.findAll();
+        } catch (SQLException e) {
+            throw databaseError(e);
+        }
+    }
+
+    // Open / not open yet / closed, judged by the server's clock.
+    public QuizStatus statusOf(Quiz quiz) throws QuizException {
+        try {
+            return QuizRules.status(quiz, timeDAO.now());
+        } catch (SQLException e) {
+            throw databaseError(e);
+        }
+    }
+
+    // Start (or resume) a quiz. Rules checked, in order:
+    // quiz exists -> quiz is open -> has questions -> not already submitted -> time not up.
+    public QuizSession startQuiz(Student student, int quizId) throws QuizException {
+        try {
+            Quiz quiz = quizDAO.findById(quizId);
+            if (quiz == null) {
+                throw new QuizException("Quiz not found.");
+            }
+
+            LocalDateTime now = timeDAO.now();
+            QuizStatus status = QuizRules.status(quiz, now);
+            if (status == QuizStatus.NOT_OPEN_YET) {
+                throw new QuizException("This quiz opens at " + quiz.getOpensAt().format(TIME_FORMAT) + ".");
+            }
+            if (status == QuizStatus.CLOSED) {
+                throw new QuizException("This quiz has closed.");
+            }
+
+            List<Question> questions = questionDAO.findByQuizId(quizId);
+            if (questions.isEmpty()) {
+                throw new QuizException("This quiz has no questions yet.");
+            }
+
+            Attempt existing = attemptDAO.findByQuizAndStudent(quizId, student.getStudentId());
+            int attemptId;
+            LocalDateTime startedAt;
+            if (existing == null) {
+                // First time: record the attempt. The UNIQUE key in MySQL is the final safety net.
+                try {
+                    attemptId = attemptDAO.start(quizId, student.getStudentId());
+                } catch (SQLIntegrityConstraintViolationException duplicate) {
+                    throw new QuizException("You have already attempted this quiz.");
+                }
+                startedAt = now;
+            } else if (existing.isSubmitted()) {
+                throw new QuizException("You have already submitted this quiz.");
+            } else {
+                // Started but not submitted (e.g. the laptop crashed): resume the same attempt.
+                // The clock keeps running from the original start time, so no extra time is gained.
+                attemptId = existing.getAttemptId();
+                startedAt = existing.getStartedAt();
+            }
+
+            LocalDateTime deadline = QuizRules.deadline(quiz, startedAt);
+            if (!now.isBefore(deadline)) {
+                throw new QuizException("Your time for this quiz is up.");
+            }
+            return new QuizSession(attemptId, quiz, questions, deadline);
+        } catch (SQLException e) {
+            throw databaseError(e);
+        }
+    }
+
+    // Score the answers and save them. answers maps question_id -> chosen letter.
+    public QuizResult submit(QuizSession session, Map<Integer, Character> answers) throws QuizException {
+        try {
+            if (QuizRules.isLate(session.getDeadline(), timeDAO.now())) {
+                throw new QuizException("Time was up at " + session.getDeadline().format(TIME_FORMAT)
+                        + ". Your answers were not accepted.");
+            }
+            int score = QuizRules.score(session.getQuestions(), answers);
+            int total = session.getQuestions().size();
+            if (!attemptDAO.submit(session.getAttemptId(), score, total)) {
+                throw new QuizException("This quiz was already submitted.");
+            }
+            return new QuizResult(score, total);
+        } catch (SQLException e) {
+            throw databaseError(e);
+        }
+    }
+
+    // Turns a technical SQLException into a message a student can act on.
+    // SQLState "08..." means the connection itself failed (wrong IP, MySQL off, firewall).
+    private QuizException databaseError(SQLException e) {
+        String state = e.getSQLState();
+        if (state != null && state.startsWith("08")) {
+            return new QuizException("Cannot reach the quiz server. Check the server IP and ask the teacher "
+                    + "whether MySQL is running.", e);
+        }
+        return new QuizException("Database error: " + e.getMessage(), e);
+    }
+}
