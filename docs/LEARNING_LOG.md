@@ -76,3 +76,12 @@
 - **For QuizApp:** student apps send SQL in packets to my Mac's IP on port 3306;
   MySQL answers back the same way, all inside the hotspot.
 - **Viva one-liner:** "The hotspot acts as a router. Devices get local IP addresses and exchange packets directly. The internet is only needed for addresses outside the network, so MySQL on port 3306 is reachable offline."
+## S1-07 · Model classes: Quiz, Question, Attempt (29 Nov)
+- **Did:** created com.quizapp.model with Quiz and Question (typed by me) and Attempt (written by Claude); each has private final fields, a constructor and getters.
+- **Why:** a ResultSet disappears when the connection closes, so the DAO copies each row into an object. Models are the "plates" passed between layers; the GUI never needs SQL or column names.
+- **Notes:**
+  - One field per column; SQL → Java: INT → int, VARCHAR → String, DATETIME → LocalDateTime, CHAR(1) → char.
+  - `final` + no setters: the student app only reads quizzes, so nothing can change them by accident.
+  - `this.title = title`: left = the object's field, right = the constructor parameter.
+  - Attempt uses `Integer` (not `int`) for score/total because they are NULL in MySQL until the test is submitted; `int` can't hold null.
+- **Learned:** _(your words)_
