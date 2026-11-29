@@ -178,3 +178,15 @@
   - **Not yet tested:** the Mac firewall. Connecting to your own IP never passes through it. That needs a second device (README step 3 allows mysqld).
   - **dist/** = the folder to copy to a student laptop: quizapp.jar + db.properties (student account). It's git-ignored because it contains a password.
 - **Learned:** _(your words)_
+
+## S3-04 · More seed data: 70 students + Java Practice quiz (29 Nov)
+- **Did:** rewrote sql/seed.sql: 70 students with IDs 126M1H001 to 126M1H070 (replacing S101–S103), and quiz 4 "Java Practice" (Java, open for 14 days, 20 minutes) with 10 simple questions. Reloaded schema.sql + seed.sql and checked it through the app as a student over the LAN.
+- **Why:** a realistic class size and a proper quiz to practise with. The ID format matches the real roll-number style.
+- **Notes:**
+  - IDs are VARCHAR(20), so "126M1H001" fits; the leading zero is kept because it's text, not a number.
+  - Names are placeholders ('Student 01' …). Replace them with real names in seed.sql, keeping the IDs.
+  - Quiz 4's correct answers are spread over A, B, C and D, so guessing one letter doesn't win.
+  - Re-running schema.sql drops and recreates the tables, but the 'student' account's permissions survive: MySQL stores grants separately (in its own mysql database), by table name.
+  - **The Mac's IP changes with the network** (10.90.1.169 yesterday, 10.100.225.103 on the hotspot today). With the old IP the app correctly said "Cannot reach the quiz server". Always check with `ipconfig getifaddr en0` before class.
+  - Checked: old ID S101 and out-of-range IDs (126M1H000, 126M1H071) are refused; 126M1H001 and 126M1H070 log in; quiz 4 has 10 questions and scores 10/10 when all are correct.
+- **Learned:** _(your words)_
