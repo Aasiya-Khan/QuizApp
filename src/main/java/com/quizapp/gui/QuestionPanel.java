@@ -87,13 +87,13 @@ class QuestionPanel extends JPanel {
     }
 
     // Called by QuizFrame when a quiz starts (or resumes).
-    void start(QuizSession session, LocalDateTime serverNow) {
+    void start(QuizSession session) {
         this.session = session;
         this.questions = session.getQuestions();
         this.index = 0;
         this.answers = new HashMap<>();
         // The countdown uses the server's clock: work out how far this laptop's clock is off.
-        this.clockOffset = Duration.between(LocalDateTime.now(), serverNow);
+        this.clockOffset = Duration.between(LocalDateTime.now(), session.getServerNow());
         titleLabel.setText(session.getQuiz().getTitle());
         showQuestion();
         tick();

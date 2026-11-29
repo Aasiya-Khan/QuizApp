@@ -190,3 +190,17 @@
   - **The Mac's IP changes with the network** (10.90.1.169 yesterday, 10.100.225.103 on the hotspot today). With the old IP the app correctly said "Cannot reach the quiz server". Always check with `ipconfig getifaddr en0` before class.
   - Checked: old ID S101 and out-of-range IDs (126M1H000, 126M1H071) are refused; 126M1H001 and 126M1H070 log in; quiz 4 has 10 questions and scores 10/10 when all are correct.
 - **Learned:** _(your words)_
+
+## S3-05 · Fix: window froze ("spinning wheel") when the server didn't answer (29 Nov)
+- **Problem:** typed the hotspot IP 10.100.225.103 while the Mac was on the hostel Wi-Fi (IP 10.90.1.169). Nothing answered at that address, and the window froze with the spinning wheel.
+- **Did:** every server call now runs on a background thread (SwingWorker) with a "Connecting to the server..." message over the window; added socketTimeout=15000; the quiz list asks for the time once instead of once per quiz; the Student ID stays filled in after a failed login. Checked in the real GUI: with an unreachable IP the window keeps responding (1 ms), and the error appears after about 6 s. Then a full Java Practice run worked. 30 tests pass.
+- **Why it froze:** Swing has **one thread** (the Event Dispatch Thread, EDT) that both draws the window and handles clicks. The old code called MySQL on that thread, so while it waited for the network, nothing could be drawn: macOS shows the spinning wheel when an app stops responding.
+- **Notes:**
+  - **SwingWorker:** `doInBackground()` runs on a worker thread (talks to MySQL); `done()` runs back on the EDT, the only place where it is safe to change the screen. `get()` returns the result or throws what doInBackground threw (wrapped in ExecutionException).
+  - **Analogy:** before, the waiter walked to the storeroom himself and the restaurant stood still. Now the waiter hands the order to a runner and keeps serving; the runner comes back with the plate.
+  - **runInBackground(message, task, onSuccess, onFailure):** one helper used for login, quiz list, start and submit, so the threading code lives in one place.
+  - **Busy layer = glass pane:** a see-through sheet over the whole window. While visible it shows the message and swallows clicks; the `busy` flag also ignores a second Enter press, so there's only one server call at a time.
+  - **volatile** on DBConnection.hostOverride: it's written by one worker thread and read by later ones; volatile makes sure every thread sees the latest value.
+  - **connectTimeout vs socketTimeout:** connect = how long to wait for the server to pick up (5 s); socket = how long to wait for an answer once connected (15 s).
+  - **Lesson:** the Mac's IP depends on the network it is on. Check `ipconfig getifaddr en0`, or use `localhost` when the app runs on the teacher's Mac itself.
+- **Learned:** _(your words)_

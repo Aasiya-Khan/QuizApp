@@ -3,7 +3,6 @@ package com.quizapp.gui;
 import com.quizapp.model.Quiz;
 import com.quizapp.model.QuizStatus;
 import com.quizapp.model.Student;
-import com.quizapp.service.QuizException;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -63,22 +62,26 @@ class QuizListPanel extends JPanel {
         startButton.addActionListener(e -> startSelected());
     }
 
-    // Reloads the quizzes from the server and fills the table.
+    // Reloads the quizzes from the server (in the background) and fills the table.
     void refresh() {
         Student s = frame.getStudent();
         welcome.setText("Hello, " + s.getName() + " (" + s.getStudentId() + ")");
         model.setRowCount(0);
-        try {
-            quizzes = frame.getService().listQuizzes();
-            for (Quiz q : quizzes) {
-                model.addRow(new Object[]{
-                        q.getTitle(), q.getTopic(),
-                        q.getOpensAt().format(TIME), q.getClosesAt().format(TIME),
-                        q.getDurationMinutes(), label(frame.getService().statusOf(q))});
-            }
-        } catch (QuizException e) {
-            frame.showError(e.getMessage());
-        }
+        frame.runInBackground("Loading quizzes...",
+                () -> {
+                    List<Quiz> list = frame.getService().listQuizzes();
+                    return new QuizRows(list, frame.getService().statusesOf(list));
+                },
+                rows -> {
+                    quizzes = rows.quizzes;
+                    for (int i = 0; i < quizzes.size(); i++) {
+                        Quiz q = quizzes.get(i);
+                        model.addRow(new Object[]{
+                                q.getTitle(), q.getTopic(),
+                                q.getOpensAt().format(TIME), q.getClosesAt().format(TIME),
+                                q.getDurationMinutes(), label(rows.statuses.get(i))});
+                    }
+                });
     }
 
     private void startSelected() {
@@ -88,6 +91,17 @@ class QuizListPanel extends JPanel {
             return;
         }
         frame.startQuiz(quizzes.get(row).getQuizId());
+    }
+
+    // The quizzes and their statuses, loaded together in the background.
+    private static class QuizRows {
+        final List<Quiz> quizzes;
+        final List<QuizStatus> statuses;
+
+        QuizRows(List<Quiz> quizzes, List<QuizStatus> statuses) {
+            this.quizzes = quizzes;
+            this.statuses = statuses;
+        }
     }
 
     private static String label(QuizStatus status) {

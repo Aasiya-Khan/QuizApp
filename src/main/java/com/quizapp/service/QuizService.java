@@ -18,6 +18,7 @@ import java.sql.SQLException;
 import java.sql.SQLIntegrityConstraintViolationException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -84,19 +85,16 @@ public class QuizService {
         }
     }
 
-    // The server's current time (the GUI uses it to run the countdown on the official clock).
-    public LocalDateTime serverTime() throws QuizException {
+    // Open / not open yet / closed for each quiz, judged by the server's clock.
+    // One "SELECT NOW()" for the whole list, not one per quiz.
+    public List<QuizStatus> statusesOf(List<Quiz> quizzes) throws QuizException {
         try {
-            return timeDAO.now();
-        } catch (SQLException e) {
-            throw databaseError(e);
-        }
-    }
-
-    // Open / not open yet / closed, judged by the server's clock.
-    public QuizStatus statusOf(Quiz quiz) throws QuizException {
-        try {
-            return QuizRules.status(quiz, timeDAO.now());
+            LocalDateTime now = timeDAO.now();
+            List<QuizStatus> statuses = new ArrayList<>();
+            for (Quiz quiz : quizzes) {
+                statuses.add(QuizRules.status(quiz, now));
+            }
+            return statuses;
         } catch (SQLException e) {
             throw databaseError(e);
         }
@@ -149,7 +147,7 @@ public class QuizService {
             if (!now.isBefore(deadline)) {
                 throw new QuizException("Your time for this quiz is up.");
             }
-            return new QuizSession(attemptId, quiz, questions, deadline);
+            return new QuizSession(attemptId, quiz, questions, deadline, now);
         } catch (SQLException e) {
             throw databaseError(e);
         }

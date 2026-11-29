@@ -44,11 +44,13 @@ class LoginPanel extends JPanel {
         // Pre-fill the server box with db.host from db.properties.
         serverField.setText(frame.getService().defaultServer());
 
-        ActionListener doLogin = e -> {
-            frame.login(serverField.getText(), idField.getText());
-            idField.setText("");
-        };
+        ActionListener doLogin = e -> frame.login(serverField.getText(), idField.getText());
         loginButton.addActionListener(doLogin);
         idField.addActionListener(doLogin);   // pressing Enter in the ID box also logs in
+    }
+
+    // Empties the ID box on log out, so the next student on this laptop starts fresh.
+    void clearId() {
+        idField.setText("");
     }
 }

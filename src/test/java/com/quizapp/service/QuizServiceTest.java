@@ -10,6 +10,7 @@ import com.quizapp.model.Question;
 import com.quizapp.model.Quiz;
 import com.quizapp.model.QuizResult;
 import com.quizapp.model.QuizSession;
+import com.quizapp.model.QuizStatus;
 import com.quizapp.model.Student;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -61,6 +62,16 @@ class QuizServiceTest {
     @Test
     void loginWithBlankIdIsRefused() {
         assertThrows(QuizException.class, () -> service.login("   "));
+    }
+
+    // ---- quiz list ----
+
+    @Test
+    void statusesFollowTheServerClock() throws Exception {
+        List<Quiz> quizzes = service.listQuizzes();
+        assertEquals(List.of(QuizStatus.OPEN), service.statusesOf(quizzes));
+        time.now = CLOSES;
+        assertEquals(List.of(QuizStatus.CLOSED), service.statusesOf(quizzes));
     }
 
     // ---- starting a quiz ----

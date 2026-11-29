@@ -12,7 +12,8 @@ import java.util.Properties;
 public class DBConnection {
 
     // Server IP typed on the login screen; null means "use db.host from db.properties".
-    private static String hostOverride;
+    // volatile: it is set and read from different background threads (see QuizFrame.runInBackground).
+    private static volatile String hostOverride;
 
     // Reads db.properties: first from the folder the app is started in (student laptops:
     // the file sits next to quizapp.jar), otherwise from the resources folder (running in IntelliJ).
@@ -43,11 +44,12 @@ public class DBConnection {
     }
 
     // Opens a new connection to MySQL.
-    // connectTimeout=5000: give up after 5 seconds if the IP is wrong, instead of freezing for minutes.
+    // connectTimeout=5000: give up after 5 seconds if nothing answers at that IP.
+    // socketTimeout=15000: give up if the server stops replying in the middle of a query.
     public static Connection getConnection() throws SQLException {
         Properties p = loadProperties();
         String url = "jdbc:mysql://" + getHost() + ":" + p.getProperty("db.port") + "/"
-                + p.getProperty("db.name") + "?connectTimeout=5000";
+                + p.getProperty("db.name") + "?connectTimeout=5000&socketTimeout=15000";
         return DriverManager.getConnection(url, p.getProperty("db.user"), p.getProperty("db.password"));
     }
 }

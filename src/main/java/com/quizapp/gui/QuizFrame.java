@@ -1,18 +1,27 @@
 package com.quizapp.gui;
 
-import com.quizapp.model.QuizResult;
 import com.quizapp.model.QuizSession;
 import com.quizapp.model.Student;
 import com.quizapp.service.QuizException;
 import com.quizapp.service.QuizService;
 
+import javax.swing.BorderFactory;
 import javax.swing.JFrame;
+import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.SwingWorker;
 import java.awt.CardLayout;
+import java.awt.Color;
 import java.awt.Cursor;
+import java.awt.Font;
+import java.awt.GridBagLayout;
+import java.awt.event.MouseAdapter;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.util.Map;
+import java.util.concurrent.ExecutionException;
+import java.util.function.Consumer;
 
 // The one window of the app. It holds the four screens like a deck of cards
 // (CardLayout) and shows one at a time: login -> quiz list -> questions -> result.
@@ -35,6 +44,11 @@ public final class QuizFrame extends JFrame {
 
     private Student student;   // who is logged in (null on the login screen)
 
+    // "Please wait" layer drawn over the whole window while the server is working.
+    private final JPanel busyLayer = new JPanel(new GridBagLayout());
+    private final JLabel busyLabel = new JLabel();
+    private boolean busy;      // true while a server call is running
+
     public QuizFrame() {
         super("QuizApp");
         deck.add(loginPanel, LOGIN);
@@ -42,6 +56,7 @@ public final class QuizFrame extends JFrame {
         deck.add(questionPanel, QUESTIONS);
         deck.add(resultPanel, RESULT);
         setContentPane(deck);
+        setUpBusyLayer();
         setSize(760, 480);
         setLocationRelativeTo(null);   // centre of the screen
 
@@ -59,43 +74,45 @@ public final class QuizFrame extends JFrame {
     Student getStudent() { return student; }
 
     // ---- screen changes ----
+    // Each one runs the Service call in the background, then updates the screen.
 
     void showLogin() {
         student = null;
+        loginPanel.clearId();
         cards.show(deck, LOGIN);
     }
 
     void login(String serverIp, String studentId) {
-        runBusy(() -> {
-            student = service.login(serverIp, studentId);
-            showQuizList();
-        });
+        runInBackground("Connecting to the server...",
+                () -> service.login(serverIp, studentId),
+                loggedIn -> {
+                    student = loggedIn;
+                    showQuizList();
+                });
     }
 
     void showQuizList() {
-        listPanel.refresh();
         cards.show(deck, LIST);
+        listPanel.refresh();
     }
 
     void startQuiz(int quizId) {
-        runBusy(() -> {
-            QuizSession session = service.startQuiz(student, quizId);
-            questionPanel.start(session, service.serverTime());
-            cards.show(deck, QUESTIONS);
-        });
+        runInBackground("Starting the quiz...",
+                () -> service.startQuiz(student, quizId),
+                session -> {
+                    questionPanel.start(session);
+                    cards.show(deck, QUESTIONS);
+                });
     }
 
-    void submit(QuizSession session, java.util.Map<Integer, Character> answers, boolean timeUp) {
-        runBusy(() -> {
-            try {
-                QuizResult result = service.submit(session, answers);
-                resultPanel.show(result, timeUp);
-                cards.show(deck, RESULT);
-            } catch (QuizException e) {
-                showQuizList();   // e.g. answers arrived too late: back to the list
-                throw e;
-            }
-        });
+    void submit(QuizSession session, Map<Integer, Character> answers, boolean timeUp) {
+        runInBackground("Submitting your answers...",
+                () -> service.submit(session, answers),
+                result -> {
+                    resultPanel.show(result, timeUp);
+                    cards.show(deck, RESULT);
+                },
+                this::showQuizList);   // if it fails (e.g. too late): back to the list
     }
 
     // ---- helpers ----
@@ -104,16 +121,74 @@ public final class QuizFrame extends JFrame {
         JOptionPane.showMessageDialog(this, message, "QuizApp", JOptionPane.WARNING_MESSAGE);
     }
 
-    // Runs one action with a wait cursor; any QuizException is shown as a message box.
-    void runBusy(GuiAction action) {
-        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-        try {
-            action.run();
-        } catch (QuizException e) {
-            showError(e.getMessage());
-        } finally {
-            setCursor(Cursor.getDefaultCursor());
+    <T> void runInBackground(String message, ServerTask<T> task, Consumer<T> onSuccess) {
+        runInBackground(message, task, onSuccess, () -> { });
+    }
+
+    // Runs a Service call on a background thread so the window never freezes.
+    // Swing has one thread that draws the window and handles clicks (the Event Dispatch Thread).
+    // If that thread waits for MySQL, the whole window hangs (the spinning wheel on a Mac).
+    // SwingWorker: doInBackground() runs on a separate worker thread; done() runs back on the
+    // Swing thread, where it is safe to change the screen.
+    <T> void runInBackground(String message, ServerTask<T> task, Consumer<T> onSuccess, Runnable onFailure) {
+        if (busy) {
+            return;   // one server call at a time (e.g. Enter pressed twice)
         }
+        showBusy(message);
+        new SwingWorker<T, Void>() {
+            @Override
+            protected T doInBackground() throws Exception {
+                return task.call();                       // worker thread: talks to MySQL
+            }
+
+            @Override
+            protected void done() {                       // Swing thread again
+                hideBusy();
+                T result;
+                try {
+                    result = get();                       // the value doInBackground returned
+                } catch (ExecutionException e) {          // doInBackground threw an exception
+                    onFailure.run();
+                    Throwable cause = e.getCause();
+                    showError(cause instanceof QuizException
+                            ? cause.getMessage()
+                            : "Unexpected error: " + cause);
+                    return;
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+                onSuccess.accept(result);
+            }
+        }.execute();
+    }
+
+    // The busy layer is the window's "glass pane": a see-through sheet over everything.
+    // While visible it swallows mouse clicks, so nothing can be clicked twice.
+    private void setUpBusyLayer() {
+        busyLayer.setOpaque(false);
+        busyLabel.setFont(busyLabel.getFont().deriveFont(Font.BOLD, 16f));
+        busyLabel.setOpaque(true);
+        busyLabel.setBackground(new Color(255, 255, 224));
+        busyLabel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(Color.GRAY),
+                BorderFactory.createEmptyBorder(12, 20, 12, 20)));
+        busyLayer.add(busyLabel);
+        busyLayer.addMouseListener(new MouseAdapter() { });   // catches clicks so they don't reach the buttons
+        setGlassPane(busyLayer);
+    }
+
+    private void showBusy(String message) {
+        busy = true;
+        busyLabel.setText(message);
+        busyLayer.setVisible(true);
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+    }
+
+    private void hideBusy() {
+        busy = false;
+        busyLayer.setVisible(false);
+        setCursor(Cursor.getDefaultCursor());
     }
 
     private void confirmExit() {
@@ -129,8 +204,8 @@ public final class QuizFrame extends JFrame {
         System.exit(0);
     }
 
-    // A piece of GUI code that may fail with a QuizException.
-    interface GuiAction {
-        void run() throws QuizException;
+    // A Service call that returns a value or fails with a QuizException.
+    interface ServerTask<T> {
+        T call() throws QuizException;
     }
 }
