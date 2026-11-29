@@ -132,3 +132,34 @@
   - **Two constructors:** `new QuizService()` uses the real DAOs; tests pass in fake DAOs. This is called **dependency injection**: the chef is handed its clerks instead of hiring them itself.
   - **Fake DAOs in tests** extend the real DAO and override its methods to keep data in memory, so the tests run without MySQL, in under a second, and can set "now" to any time.
 - **Learned:** _(your words)_
+
+## S3-01 · Swing GUI: login → quiz list → questions → result (29 Nov)
+- **Did:** added gui/QuizFrame, LoginPanel, QuizListPanel, QuestionPanel, ResultPanel; Main now opens the window. DBConnection accepts the Server IP typed at login. Checked all four screens against the real database (log in as Ali → list → quiz 1 → answer → "You scored 1 / 3"; practice row deleted).
+- **Why:** this is the waiter: it takes the student's clicks to the Service and shows what comes back. It never touches SQL or DAOs.
+- **Notes:**
+  - **One window, four screens:** QuizFrame uses a **CardLayout**, a deck of cards where only the top one shows. Changing screen = `cards.show(deck, "list")`.
+  - **Layouts:** GridBagLayout (grid of labels and boxes, login and result), BorderLayout (north / centre / south: list and question screens), BoxLayout (options under each other), FlowLayout (row of buttons).
+  - **Events:** `button.addActionListener(e -> …)` = "when clicked, run this". Enter in the Student ID box also logs in.
+  - **runBusy:** every Service call goes through one helper that shows a wait cursor and turns any QuizException into a message box, so each screen doesn't need its own try/catch.
+  - **Layer trace, "Start quiz":** Start button → QuizListPanel.startSelected → QuizFrame.startQuiz → QuizService.startQuiz (rules) → QuizDAO.findById / QuestionDAO.findByQuizId / AttemptDAO.findByQuizAndStudent / AttemptDAO.start → `INSERT INTO attempts (quiz_id, student_id) VALUES (?, ?)` → QuizSession back up → QuestionPanel shows question 1.
+  - **Server IP flow:** LoginPanel → QuizFrame.login → QuizService.login(serverIp, id) → DBConnection.setHost(ip). From then on every connection goes to the teacher's Mac. The GUI still only talks to the Service.
+  - **Answers:** a `Map<Integer, Character>` (question_id → letter). Saved the moment a radio button is clicked, so Previous / Next never lose an answer. A **ButtonGroup** allows only one option per question.
+  - **Countdown:** a Swing `Timer` calls tick() every second. It uses the server's clock: at start, clockOffset = server time − laptop time; each tick, server now ≈ laptop now + offset. At 00:00 it submits automatically.
+  - **finish()** stops the timer **before** submitting, and only runs once (so the auto-submit and the Submit button can't both send).
+  - **Closing the window mid-quiz** asks first; the attempt can be resumed until the deadline (see S2-02).
+  - **connectTimeout=5000** in the JDBC URL: a wrong IP fails after 5 s with "Cannot reach the quiz server" instead of freezing.
+  - `escape()` turns `<` into `&lt;` so a question like "List<String>" isn't read as HTML.
+  - **Known limitation:** Service calls run on the Swing thread, so the window pauses briefly during each call. Fine on a LAN; a bigger app would use SwingWorker.
+- **Learned:** _(your words)_
+
+## S3-02 · LAN setup + runnable jar (29 Nov)
+- **Did:** added sql/lan_setup.sql (limited 'student' MySQL account), README.md (teacher and student steps), Maven Shade plugin (`mvn package` → target/quizapp.jar), and db.properties can now sit next to the jar.
+- **Why:** student laptops need (1) the app as one file they can double-click/run, (2) a MySQL account that can't damage anything, (3) the teacher's Mac to accept connections.
+- **Notes:**
+  - **MySQL already listens on all interfaces** (`*.3306`), so no bind-address change was needed. The Mac **firewall** must allow `mysqld`, just like Python in the LAN spike.
+  - **Least privilege:** 'student' can only SELECT students / quizzes / questions, INSERT + SELECT attempts, and UPDATE only score, total, submitted_at. It can't DELETE, DROP or change quizzes. Even if a student finds the password, the damage is limited.
+  - `'student'@'%'`: `%` means "from any IP", needed because hotspot IPs change.
+  - **Shade plugin** packs our classes + the MySQL driver into one jar with `Main-Class: com.quizapp.Main` in its manifest, so `java -jar quizapp.jar` works.
+  - **db.properties is excluded from the jar:** DBConnection first looks for db.properties in the folder the app runs from, then in resources (IntelliJ). Each laptop keeps its own; no password is baked into the jar.
+  - **Known limitation (good viva answer):** the student app reads `correct_option` to score, so a student with the password and a MySQL client could read the answers. Fix for a later version: score on the server (stored procedure or a small server program). Listed under "Won't have (this time)".
+- **Learned:** _(your words)_

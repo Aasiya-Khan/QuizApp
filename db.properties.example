@@ -1,4 +1,7 @@
-# Copy to src/main/resources/db.properties and fill in your values
+# Copy to db.properties and fill in your values.
+#  - Teacher's Mac / IntelliJ: put it in src/main/resources/ and use the root account.
+#  - Student laptop: put it next to quizapp.jar and use the 'student' account (sql/lan_setup.sql).
+#    db.host is only the default for the "Server IP" box on the login screen.
 db.host=localhost
 db.port=3306
 db.name=quizapp
