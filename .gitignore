@@ -11,3 +11,6 @@ config.properties
 
 # Mac system files
 .DS_Store
+
+# Ready-to-copy student folder (jar + student db.properties)
+dist/

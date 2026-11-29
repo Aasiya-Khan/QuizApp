@@ -152,6 +152,20 @@ class QuizServiceTest {
         assertTrue(e.getMessage().contains("Cannot reach the quiz server"));
     }
 
+    @Test
+    void wrongComputerGivesFriendlyMessage() {
+        time.failWith = new SQLException("Host 'X' is not allowed to connect", "HY000", 1130);
+        QuizException e = assertThrows(QuizException.class, () -> service.startQuiz(ALI, 1));
+        assertTrue(e.getMessage().contains("teacher's server IP"));
+    }
+
+    @Test
+    void wrongPasswordGivesFriendlyMessage() {
+        time.failWith = new SQLException("Access denied for user 'student'", "28000", 1045);
+        QuizException e = assertThrows(QuizException.class, () -> service.startQuiz(ALI, 1));
+        assertTrue(e.getMessage().contains("db.properties"));
+    }
+
     // ======== fake DAOs ========
 
     static class FakeTimeDAO extends TimeDAO {

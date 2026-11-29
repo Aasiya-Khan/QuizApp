@@ -173,6 +173,10 @@ public class QuizService {
         }
     }
 
+    // MySQL error numbers we explain to the student.
+    private static final int HOST_NOT_ALLOWED = 1130;   // a MySQL server at that IP, but not the teacher's
+    private static final int ACCESS_DENIED = 1045;      // wrong user/password in db.properties
+
     // Turns a technical SQLException into a message a student can act on.
     // SQLState "08..." means the connection itself failed (wrong IP, MySQL off, firewall).
     private QuizException databaseError(SQLException e) {
@@ -180,6 +184,14 @@ public class QuizService {
         if (state != null && state.startsWith("08")) {
             return new QuizException("Cannot reach the quiz server. Check the server IP and ask the teacher "
                     + "whether MySQL is running.", e);
+        }
+        if (e.getErrorCode() == HOST_NOT_ALLOWED) {
+            return new QuizException("The computer at this IP refused the connection. "
+                    + "Check that you typed the teacher's server IP.", e);
+        }
+        if (e.getErrorCode() == ACCESS_DENIED) {
+            return new QuizException("The server rejected this laptop's login details. "
+                    + "Ask the teacher to check db.properties.", e);
         }
         return new QuizException("Database error: " + e.getMessage(), e);
     }

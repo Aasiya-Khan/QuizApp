@@ -163,3 +163,18 @@
   - **db.properties is excluded from the jar:** DBConnection first looks for db.properties in the folder the app runs from, then in resources (IntelliJ). Each laptop keeps its own; no password is baked into the jar.
   - **Known limitation (good viva answer):** the student app reads `correct_option` to score, so a student with the password and a MySQL client could read the answers. Fix for a later version: score on the server (stored procedure or a small server program). Listed under "Won't have (this time)".
 - **Learned:** _(your words)_
+
+## S3-03 · LAN test on one Mac + clearer connection errors (29 Nov)
+- **Did:** created the limited 'student' MySQL account (random password, saved only in git-ignored dist/db.properties) and ran the packaged jar from dist/ as 'student' over the Mac's LAN IP (10.90.1.169), not localhost. Added friendly messages for two more connection errors, with 2 new tests (29 tests in total, all pass).
+- **Why:** proves the student side works over the network with the limited account before a real classroom test.
+- **Results:**
+  - Connected as `student@10.90.1.169`; Sara logged in, took quiz 1, scored 3/3; a second try was refused.
+  - **Refused by MySQL** (least privilege works): DELETE FROM attempts, changing student_id on an attempt, extending a quiz's closes_at, adding a student, DROP TABLE.
+  - **Wrong IP** (192.0.2.1, an address reserved for testing) → after 5 s: "Cannot reach the quiz server…".
+- **Notes:**
+  - **Error 1130** "Host … is not allowed to connect": a MySQL server answered at that IP, but it's not the teacher's (or the user isn't allowed from this computer) → "Check that you typed the teacher's server IP".
+  - **Error 1045** "Access denied": wrong user or password in db.properties → "Ask the teacher to check db.properties".
+  - `getSQLState()` gives a category ("08" = connection failed), `getErrorCode()` gives MySQL's exact error number.
+  - **Not yet tested:** the Mac firewall. Connecting to your own IP never passes through it. That needs a second device (README step 3 allows mysqld).
+  - **dist/** = the folder to copy to a student laptop: quizapp.jar + db.properties (student account). It's git-ignored because it contains a password.
+- **Learned:** _(your words)_
