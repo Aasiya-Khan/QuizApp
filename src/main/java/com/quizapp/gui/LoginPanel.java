@@ -1,0 +1,54 @@
+package com.quizapp.gui;
+
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JTextField;
+import java.awt.Font;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
+import java.awt.event.ActionListener;
+
+// Screen 1: the student types the teacher's server IP and their student ID.
+class LoginPanel extends JPanel {
+
+    private final JTextField serverField = new JTextField(16);
+    private final JTextField idField = new JTextField(16);
+
+    LoginPanel(QuizFrame frame) {
+        setLayout(new GridBagLayout());   // a simple grid: labels on the left, boxes on the right
+        GridBagConstraints c = new GridBagConstraints();
+        c.insets = new Insets(8, 8, 8, 8);
+        c.anchor = GridBagConstraints.WEST;
+
+        JLabel title = new JLabel("QuizApp: Student Login");
+        title.setFont(title.getFont().deriveFont(Font.BOLD, 20f));
+        c.gridx = 0; c.gridy = 0; c.gridwidth = 2;
+        add(title, c);
+
+        c.gridwidth = 1;
+        c.gridx = 0; c.gridy = 1; add(new JLabel("Server IP:"), c);
+        c.gridx = 1;              add(serverField, c);
+        c.gridx = 0; c.gridy = 2; add(new JLabel("Student ID:"), c);
+        c.gridx = 1;              add(idField, c);
+
+        JButton loginButton = new JButton("Log in");
+        c.gridx = 1; c.gridy = 3;
+        add(loginButton, c);
+
+        JLabel hint = new JLabel("Ask your teacher for the server IP (it looks like 192.168.x.x or 10.x.x.x).");
+        c.gridx = 0; c.gridy = 4; c.gridwidth = 2;
+        add(hint, c);
+
+        // Pre-fill the server box with db.host from db.properties.
+        serverField.setText(frame.getService().defaultServer());
+
+        ActionListener doLogin = e -> {
+            frame.login(serverField.getText(), idField.getText());
+            idField.setText("");
+        };
+        loginButton.addActionListener(doLogin);
+        idField.addActionListener(doLogin);   // pressing Enter in the ID box also logs in
+    }
+}

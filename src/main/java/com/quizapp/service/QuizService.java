@@ -12,6 +12,7 @@ import com.quizapp.model.QuizResult;
 import com.quizapp.model.QuizSession;
 import com.quizapp.model.QuizStatus;
 import com.quizapp.model.Student;
+import com.quizapp.util.DBConnection;
 
 import java.sql.SQLException;
 import java.sql.SQLIntegrityConstraintViolationException;
@@ -47,6 +48,17 @@ public class QuizService {
         this.timeDAO = timeDAO;
     }
 
+    // Login from the GUI: first point the app at the teacher's server, then check the ID.
+    public Student login(String serverIp, String studentId) throws QuizException {
+        DBConnection.setHost(serverIp);
+        return login(studentId);
+    }
+
+    // The server address the login screen should suggest.
+    public String defaultServer() {
+        return DBConnection.getHost();
+    }
+
     // Login: the ID must be on the class list.
     public Student login(String studentId) throws QuizException {
         if (studentId == null || studentId.isBlank()) {
@@ -67,6 +79,15 @@ public class QuizService {
     public List<Quiz> listQuizzes() throws QuizException {
         try {
             return quizDAO.findAll();
+        } catch (SQLException e) {
+            throw databaseError(e);
+        }
+    }
+
+    // The server's current time (the GUI uses it to run the countdown on the official clock).
+    public LocalDateTime serverTime() throws QuizException {
+        try {
+            return timeDAO.now();
         } catch (SQLException e) {
             throw databaseError(e);
         }

@@ -1,0 +1,100 @@
+package com.quizapp.gui;
+
+import com.quizapp.model.Quiz;
+import com.quizapp.model.QuizStatus;
+import com.quizapp.model.Student;
+import com.quizapp.service.QuizException;
+
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.ListSelectionModel;
+import javax.swing.table.DefaultTableModel;
+import java.awt.BorderLayout;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+
+// Screen 2: a table of all quizzes with their status; the student picks one and presses Start.
+class QuizListPanel extends JPanel {
+
+    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("d MMM HH:mm");
+    private static final String[] COLUMNS = {"Quiz", "Topic", "Opens", "Closes", "Minutes", "Status"};
+
+    private final QuizFrame frame;
+    private final JLabel welcome = new JLabel();
+    private final DefaultTableModel model = new DefaultTableModel(COLUMNS, 0) {
+        @Override
+        public boolean isCellEditable(int row, int column) {
+            return false;   // the table is for reading only
+        }
+    };
+    private final JTable table = new JTable(model);
+    private List<Quiz> quizzes = new ArrayList<>();   // row i of the table = quizzes.get(i)
+
+    QuizListPanel(QuizFrame frame) {
+        this.frame = frame;
+        setLayout(new BorderLayout(8, 8));
+        setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+
+        welcome.setFont(welcome.getFont().deriveFont(Font.BOLD, 16f));
+        add(welcome, BorderLayout.NORTH);
+
+        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        table.setRowHeight(24);
+        add(new JScrollPane(table), BorderLayout.CENTER);
+
+        JButton refreshButton = new JButton("Refresh");
+        JButton startButton = new JButton("Start selected quiz");
+        JButton logoutButton = new JButton("Log out");
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        buttons.add(logoutButton);
+        buttons.add(refreshButton);
+        buttons.add(startButton);
+        add(buttons, BorderLayout.SOUTH);
+
+        refreshButton.addActionListener(e -> refresh());
+        logoutButton.addActionListener(e -> frame.showLogin());
+        startButton.addActionListener(e -> startSelected());
+    }
+
+    // Reloads the quizzes from the server and fills the table.
+    void refresh() {
+        Student s = frame.getStudent();
+        welcome.setText("Hello, " + s.getName() + " (" + s.getStudentId() + ")");
+        model.setRowCount(0);
+        try {
+            quizzes = frame.getService().listQuizzes();
+            for (Quiz q : quizzes) {
+                model.addRow(new Object[]{
+                        q.getTitle(), q.getTopic(),
+                        q.getOpensAt().format(TIME), q.getClosesAt().format(TIME),
+                        q.getDurationMinutes(), label(frame.getService().statusOf(q))});
+            }
+        } catch (QuizException e) {
+            frame.showError(e.getMessage());
+        }
+    }
+
+    private void startSelected() {
+        int row = table.getSelectedRow();
+        if (row < 0) {
+            frame.showError("Select a quiz in the table first.");
+            return;
+        }
+        frame.startQuiz(quizzes.get(row).getQuizId());
+    }
+
+    private static String label(QuizStatus status) {
+        switch (status) {
+            case OPEN:         return "Open";
+            case NOT_OPEN_YET: return "Not open yet";
+            default:           return "Closed";
+        }
+    }
+}

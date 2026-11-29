@@ -1,17 +1,12 @@
 package com.quizapp;
 
-import com.quizapp.util.DBConnection;
-import java.sql.Connection;
-import java.sql.ResultSet;
-import java.sql.Statement;
+import com.quizapp.gui.QuizFrame;
+
+import javax.swing.SwingUtilities;
 
 public class Main {
-    public static void main(String[] args) throws Exception {
-        try (Connection conn = DBConnection.getConnection();
-             Statement st = conn.createStatement();
-             ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM quizzes")) {
-            rs.next();
-            System.out.println("Connected! Quizzes in database: " + rs.getInt(1));
-        }
+    public static void main(String[] args) {
+        // Swing must be started on its own thread (the Event Dispatch Thread).
+        SwingUtilities.invokeLater(() -> new QuizFrame().setVisible(true));
     }
 }
