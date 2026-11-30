@@ -109,7 +109,7 @@ public final class QuizFrame extends JFrame {
         runInBackground("Submitting your answers...",
                 () -> service.submit(session, answers),
                 result -> {
-                    resultPanel.show(result, timeUp);
+                    resultPanel.show(result, answers, timeUp);
                     cards.show(deck, RESULT);
                 },
                 this::showQuizList);   // if it fails (e.g. too late): back to the list

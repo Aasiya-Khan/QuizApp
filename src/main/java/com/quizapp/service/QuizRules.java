@@ -5,6 +5,7 @@ import com.quizapp.model.Quiz;
 import com.quizapp.model.QuizStatus;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -42,13 +43,19 @@ public final class QuizRules {
     // One mark per correct answer. answers maps question_id -> chosen letter;
     // an unanswered question is simply missing from the map and scores 0.
     public static int score(List<Question> questions, Map<Integer, Character> answers) {
-        int score = 0;
+        return questions.size() - wrongQuestions(questions, answers).size();
+    }
+
+    // The questions answered wrongly or not answered at all, in quiz order.
+    public static List<Question> wrongQuestions(List<Question> questions, Map<Integer, Character> answers) {
+        List<Question> wrong = new ArrayList<>();
         for (Question q : questions) {
             Character chosen = answers.get(q.getQuestionId());
-            if (chosen != null && Character.toUpperCase(chosen) == q.getCorrectOption()) {
-                score++;
+            boolean correct = chosen != null && Character.toUpperCase(chosen) == q.getCorrectOption();
+            if (!correct) {
+                wrong.add(q);
             }
         }
-        return score;
+        return wrong;
     }
 }

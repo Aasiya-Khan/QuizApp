@@ -242,3 +242,14 @@
   - Colours work on macOS without extra tricks because FlatLaf draws the buttons (the old macOS look ignores setBackground).
   - `move(-1)` / `move(+1)` replace the two separate Previous / Next blocks.
 - **Learned:** _(your words)_
+
+## S3-10 · Polish: result screen with questions to review (30 Nov)
+- **Did:** big score (36pt) and a note at the top; below it a scrolling list of the questions answered wrongly or not answered, with the student's answer. Correct answers are only shown if the quiz has already closed. Added QuizRules.wrongQuestions, two fields in QuizResult (wrongQuestions, answersVisible) and 2 tests (32 tests in total, all pass).
+- **Why:** students learn more from seeing what they got wrong. Correct answers stay hidden while the quiz is open (Java Practice is open for 14 days), so the first student to finish can't pass the answer key to the others.
+- **Notes:**
+  - **No new class:** the wrong answers are a plain `List<Question>`, using the existing Question model.
+  - **One rule, used twice:** `wrongQuestions` decides what is wrong; `score` is now just `total − wrong`, so the two can never disagree.
+  - **answersVisible** is decided in the Service (a rule needs the server's clock): `QuizRules.status(quiz, now) == CLOSED`. The GUI only shows what it's told.
+  - The list is HTML in a JLabel inside a JScrollPane; it wraps long lines and never scrolls sideways.
+  - **Layer trace, "Submit":** Submit button → QuestionPanel.finish → QuizFrame.submit → QuizService.submit (isLate? → QuizRules.score / wrongQuestions → AttemptDAO.submit: `UPDATE attempts SET score = ?, total = ?, submitted_at = NOW() WHERE attempt_id = ? AND submitted_at IS NULL`) → QuizResult back up → ResultPanel.show.
+- **Learned:** _(your words)_

@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -137,6 +138,17 @@ class QuizServiceTest {
         assertEquals(1, result.getScore());
         assertEquals(2, result.getTotal());
         assertEquals(1, attempts.saved.getScore());
+        assertEquals(1, result.getWrongQuestions().size());   // Q2 to review
+        assertFalse(result.isAnswersVisible());               // quiz still open: no correct answers yet
+    }
+
+    @Test
+    void correctAnswersShownWhenQuizHasClosed() throws Exception {
+        time.now = CLOSES.minusMinutes(10);                  // start 11:50, deadline capped at 12:00
+        QuizSession session = service.startQuiz(ALI, 1);
+        time.now = CLOSES.plusSeconds(10);                   // auto-submit lands in the grace period
+        QuizResult result = service.submit(session, Map.of(1, 'B'));
+        assertTrue(result.isAnswersVisible());
     }
 
     @Test
