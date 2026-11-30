@@ -4,7 +4,6 @@ import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
-import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
@@ -18,19 +17,22 @@ class LoginPanel extends JPanel {
 
     LoginPanel(QuizFrame frame) {
         setLayout(new GridBagLayout());   // a simple grid: labels on the left, boxes on the right
+        setBorder(Style.padding());
         GridBagConstraints c = new GridBagConstraints();
-        c.insets = new Insets(8, 8, 8, 8);
+        c.insets = new Insets(10, 10, 10, 10);
         c.anchor = GridBagConstraints.WEST;
 
         JLabel title = new JLabel("QuizApp: Student Login");
-        title.setFont(title.getFont().deriveFont(Font.BOLD, 20f));
+        title.setFont(Style.TITLE);
         c.gridx = 0; c.gridy = 0; c.gridwidth = 2;
         add(title, c);
 
         c.gridwidth = 1;
-        c.gridx = 0; c.gridy = 1; add(new JLabel("Server IP:"), c);
+        JLabel serverLabel = new JLabel("Server IP:");
+        JLabel idLabel = new JLabel("Student ID:");
+        c.gridx = 0; c.gridy = 1; add(serverLabel, c);
         c.gridx = 1;              add(serverField, c);
-        c.gridx = 0; c.gridy = 2; add(new JLabel("Student ID:"), c);
+        c.gridx = 0; c.gridy = 2; add(idLabel, c);
         c.gridx = 1;              add(idField, c);
 
         JButton loginButton = new JButton("Log in");
@@ -40,6 +42,14 @@ class LoginPanel extends JPanel {
         JLabel hint = new JLabel("Ask your teacher for the server IP (it looks like 192.168.x.x or 10.x.x.x).");
         c.gridx = 0; c.gridy = 4; c.gridwidth = 2;
         add(hint, c);
+
+        // Same body font for everything except the title.
+        serverLabel.setFont(Style.BODY);
+        idLabel.setFont(Style.BODY);
+        serverField.setFont(Style.BODY);
+        idField.setFont(Style.BODY);
+        loginButton.setFont(Style.BODY);
+        hint.setFont(Style.BODY);
 
         // Pre-fill the server box with db.host from db.properties.
         serverField.setText(frame.getService().defaultServer());

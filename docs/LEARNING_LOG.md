@@ -213,3 +213,12 @@
   - It's one line in Main; no GUI class changed. That's the benefit of a LaF: it's like changing the restaurant's plates and tablecloths without changing the recipes.
   - The Shade plugin packs FlatLaf into quizapp.jar automatically, so student laptops need nothing extra.
 - **Learned:** _(your words)_
+
+## S3-07 · Polish: login screen + Style class (30 Nov)
+- **Did:** added gui/Style (one place for fonts and padding) and used it on the login screen: title 22pt bold, everything else 16pt, padding around the edge.
+- **Why:** bigger text is easier to read in a classroom; one Style class means the sizes are the same on every screen and can be changed in one place.
+- **Notes:**
+  - `Style.TITLE`, `Style.BODY`, `Style.BIG` are `static final` fonts: shared constants, made once.
+  - `Style.padding()` returns an **EmptyBorder**: invisible space around a panel's edge (like a margin on paper).
+  - Fonts are based on FlatLaf's own font (`UIManager.getFont("Label.font")`), so they keep its style, only bigger.
+- **Learned:** _(your words)_
