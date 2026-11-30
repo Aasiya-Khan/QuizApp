@@ -222,3 +222,11 @@
   - `Style.padding()` returns an **EmptyBorder**: invisible space around a panel's edge (like a margin on paper).
   - Fonts are based on FlatLaf's own font (`UIManager.getFont("Label.font")`), so they keep its style, only bigger.
 - **Learned:** _(your words)_
+
+## S3-08 · Polish: quiz list screen (30 Nov)
+- **Did:** welcome line in the title font, table and buttons in the body font, bold table header, taller rows (32 px), "Start selected quiz" in bold, Style padding.
+- **Why:** easier to read and to click the right row; the main action stands out.
+- **Notes:**
+  - `table.getTableHeader()` is the grey row with the column names; it has its own font.
+  - `setRowHeight(32)`: rows must be taller when the font is bigger, or the text gets cut off.
+- **Learned:** _(your words)_

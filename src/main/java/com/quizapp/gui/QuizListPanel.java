@@ -4,7 +4,6 @@ import com.quizapp.model.Quiz;
 import com.quizapp.model.QuizStatus;
 import com.quizapp.model.Student;
 
-import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -38,14 +37,16 @@ class QuizListPanel extends JPanel {
 
     QuizListPanel(QuizFrame frame) {
         this.frame = frame;
-        setLayout(new BorderLayout(8, 8));
-        setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        setLayout(new BorderLayout(12, 12));
+        setBorder(Style.padding());
 
-        welcome.setFont(welcome.getFont().deriveFont(Font.BOLD, 16f));
+        welcome.setFont(Style.TITLE);
         add(welcome, BorderLayout.NORTH);
 
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        table.setRowHeight(24);
+        table.setFont(Style.BODY);
+        table.getTableHeader().setFont(Style.BODY.deriveFont(Font.BOLD));
+        table.setRowHeight(32);
         add(new JScrollPane(table), BorderLayout.CENTER);
 
         JButton refreshButton = new JButton("Refresh");
@@ -55,6 +56,9 @@ class QuizListPanel extends JPanel {
         buttons.add(logoutButton);
         buttons.add(refreshButton);
         buttons.add(startButton);
+        logoutButton.setFont(Style.BODY);
+        refreshButton.setFont(Style.BODY);
+        startButton.setFont(Style.BODY.deriveFont(Font.BOLD));   // the main action stands out
         add(buttons, BorderLayout.SOUTH);
 
         refreshButton.addActionListener(e -> refresh());
