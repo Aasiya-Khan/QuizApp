@@ -20,6 +20,13 @@
             <version>9.1.0</version>
         </dependency>
 
+        <!-- Modern look for the Swing screens -->
+        <dependency>
+            <groupId>com.formdev</groupId>
+            <artifactId>flatlaf</artifactId>
+            <version>3.8</version>
+        </dependency>
+
         <!-- Unit testing (only used by tests) -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>

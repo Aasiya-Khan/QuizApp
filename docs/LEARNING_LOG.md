@@ -204,3 +204,12 @@
   - **connectTimeout vs socketTimeout:** connect = how long to wait for the server to pick up (5 s); socket = how long to wait for an answer once connected (15 s).
   - **Lesson:** the Mac's IP depends on the network it is on. Check `ipconfig getifaddr en0`, or use `localhost` when the app runs on the teacher's Mac itself.
 - **Learned:** _(your words)_
+
+## S3-06 · FlatLaf look-and-feel (30 Nov)
+- **Did:** added the FlatLaf 3.8 dependency (latest on Maven Central) to pom.xml and called `FlatLightLaf.setup()` at the start of Main. Checked: `mvn -q compile` OK, the app starts with look-and-feel "FlatLaf Light", 30 tests pass, quizapp.jar includes FlatLaf.
+- **Why:** Swing's default look is old-fashioned. A look-and-feel (LaF) changes how every button, box and table is drawn, without changing any screen code.
+- **Notes:**
+  - It must be set **before any window is created**: components pick up their look when they're built, so a window made earlier would keep the old look.
+  - It's one line in Main; no GUI class changed. That's the benefit of a LaF: it's like changing the restaurant's plates and tablecloths without changing the recipes.
+  - The Shade plugin packs FlatLaf into quizapp.jar automatically, so student laptops need nothing extra.
+- **Learned:** _(your words)_
