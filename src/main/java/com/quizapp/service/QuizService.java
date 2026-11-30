@@ -156,8 +156,7 @@ public class QuizService {
     // Score the answers and save them. answers maps question_id -> chosen letter.
     public QuizResult submit(QuizSession session, Map<Integer, Character> answers) throws QuizException {
         try {
-            LocalDateTime now = timeDAO.now();
-            if (QuizRules.isLate(session.getDeadline(), now)) {
+            if (QuizRules.isLate(session.getDeadline(), timeDAO.now())) {
                 throw new QuizException("Time was up at " + session.getDeadline().format(TIME_FORMAT)
                         + ". Your answers were not accepted.");
             }
@@ -166,11 +165,7 @@ public class QuizService {
             if (!attemptDAO.submit(session.getAttemptId(), score, total)) {
                 throw new QuizException("This quiz was already submitted.");
             }
-            // Correct answers are only shown once the quiz has closed, so nobody can pass them on
-            // to classmates who are still taking it.
-            boolean answersVisible = QuizRules.status(session.getQuiz(), now) == QuizStatus.CLOSED;
-            return new QuizResult(score, total,
-                    QuizRules.wrongQuestions(session.getQuestions(), answers), answersVisible);
+            return new QuizResult(score, total);
         } catch (SQLException e) {
             throw databaseError(e);
         }

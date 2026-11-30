@@ -231,25 +231,7 @@
   - `setRowHeight(32)`: rows must be taller when the font is bigger, or the text gets cut off.
 - **Learned:** _(your words)_
 
-## S3-09 · Polish: test screen with 4 coloured answer buttons (30 Nov)
-- **Did:** replaced the 4 radio buttons with 4 big coloured buttons in a 2x2 grid (▲ teal, ◆ purple, ● orange, ■ slate, white text); the chosen answer gets a thick black frame. Question and timer are 22pt; the timer turns red in the last 5 minutes. Window is a bit bigger (880 x 600). Checked in the running app.
-- **Why:** big buttons are easier to hit and read; the shapes mean students who can't tell colours apart still know which is which.
-- **Notes:**
-  - **GridLayout(2, 2, 12, 12):** 2 rows, 2 columns, 12 px gaps; every cell is the same size.
-  - **Simpler than before:** no radio buttons and no ButtonGroup. A click calls `choose(option)`, which saves the letter in `answers` and calls `showChosen()` to move the black frame.
-  - **Same-size borders:** the chosen button gets a 5 px black line, the others 5 px of empty space, so nothing jumps when the frame moves.
-  - `final int option = i;`: a lambda can only use variables that don't change, so each button gets its own fixed copy of its number.
-  - Colours work on macOS without extra tricks because FlatLaf draws the buttons (the old macOS look ignores setBackground).
-  - `move(-1)` / `move(+1)` replace the two separate Previous / Next blocks.
-- **Learned:** _(your words)_
-
-## S3-10 · Polish: result screen with questions to review (30 Nov)
-- **Did:** big score (36pt) and a note at the top; below it a scrolling list of the questions answered wrongly or not answered, with the student's answer. Correct answers are only shown if the quiz has already closed. Added QuizRules.wrongQuestions, two fields in QuizResult (wrongQuestions, answersVisible) and 2 tests (32 tests in total, all pass).
-- **Why:** students learn more from seeing what they got wrong. Correct answers stay hidden while the quiz is open (Java Practice is open for 14 days), so the first student to finish can't pass the answer key to the others.
-- **Notes:**
-  - **No new class:** the wrong answers are a plain `List<Question>`, using the existing Question model.
-  - **One rule, used twice:** `wrongQuestions` decides what is wrong; `score` is now just `total − wrong`, so the two can never disagree.
-  - **answersVisible** is decided in the Service (a rule needs the server's clock): `QuizRules.status(quiz, now) == CLOSED`. The GUI only shows what it's told.
-  - The list is HTML in a JLabel inside a JScrollPane; it wraps long lines and never scrolls sideways.
-  - **Layer trace, "Submit":** Submit button → QuestionPanel.finish → QuizFrame.submit → QuizService.submit (isLate? → QuizRules.score / wrongQuestions → AttemptDAO.submit: `UPDATE attempts SET score = ?, total = ?, submitted_at = NOW() WHERE attempt_id = ? AND submitted_at IS NULL`) → QuizResult back up → ResultPanel.show.
-- **Learned:** _(your words)_
+## S3-11 · Removed the coloured answer buttons and the review list (30 Nov)
+- **Did:** undid S3-09 and S3-10 with `git revert` (also removed the now-unused Style.escape). The test screen is back to radio buttons, and the result screen just shows the score.
+- **Why:** the coloured 2x2 buttons looked too much like Kahoot and didn't suit the app; the review list was pointless without the correct answers. Simpler is better for this project.
+- **Notes:** `git revert <commit>` makes a new commit that does the exact opposite of an old one. History is kept (nothing is erased), but the code goes back.

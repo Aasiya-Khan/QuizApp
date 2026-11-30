@@ -4,45 +4,37 @@ import com.quizapp.model.Question;
 import com.quizapp.model.QuizSession;
 
 import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
+import javax.swing.ButtonGroup;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JRadioButton;
 import javax.swing.Timer;
-import javax.swing.border.Border;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.FlowLayout;
 import java.awt.Font;
-import java.awt.GridLayout;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-// Screen 3: one question at a time, four coloured answer buttons in a 2x2 grid,
-// Previous / Next / Submit, and a countdown that submits automatically at 00:00.
+// Screen 3: one question at a time, four options, Previous / Next / Submit,
+// and a countdown that submits automatically when time runs out.
 class QuestionPanel extends JPanel {
 
     private static final char[] LETTERS = {'A', 'B', 'C', 'D'};
-    private static final String[] SHAPES = {"▲", "◆", "●", "■"};   // shapes help students who can't tell colours apart
-    private static final Color[] COLOURS = {
-            new Color(0x00796B),   // teal
-            new Color(0x6A1B9A),   // purple
-            new Color(0xE65100),   // orange
-            new Color(0x455A64)};  // slate
-
-    // The chosen answer gets a thick black frame; the others get empty space of the same size.
-    private static final Border CHOSEN = BorderFactory.createLineBorder(Color.BLACK, 5);
-    private static final Border NOT_CHOSEN = BorderFactory.createEmptyBorder(5, 5, 5, 5);
 
     private final QuizFrame frame;
     private final JLabel titleLabel = new JLabel();
     private final JLabel timerLabel = new JLabel();
     private final JLabel progressLabel = new JLabel();
     private final JLabel questionLabel = new JLabel();
-    private final JButton[] answerButtons = new JButton[4];
+    private final JRadioButton[] options = new JRadioButton[4];
+    private final ButtonGroup group = new ButtonGroup();   // only one option can be picked
     private final JButton prevButton = new JButton("< Previous");
     private final JButton nextButton = new JButton("Next >");
     private final JButton submitButton = new JButton("Submit");
@@ -56,50 +48,41 @@ class QuestionPanel extends JPanel {
 
     QuestionPanel(QuizFrame frame) {
         this.frame = frame;
-        setLayout(new BorderLayout(12, 12));
-        setBorder(Style.padding());
+        setLayout(new BorderLayout(8, 8));
+        setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 16));
 
-        // Top: quiz title and countdown on one line, then "Question 1 of 10" and the question.
-        titleLabel.setFont(Style.TITLE);
-        timerLabel.setFont(Style.TITLE);
-        progressLabel.setFont(Style.BODY);
-        questionLabel.setFont(Style.TITLE);
-        JPanel titleRow = new JPanel(new BorderLayout());
-        titleRow.add(titleLabel, BorderLayout.WEST);
-        titleRow.add(timerLabel, BorderLayout.EAST);
-        JPanel top = new JPanel(new BorderLayout(4, 4));
-        top.add(titleRow, BorderLayout.NORTH);
-        top.add(progressLabel, BorderLayout.CENTER);
-        top.add(questionLabel, BorderLayout.SOUTH);
+        // Top: quiz title on the left, countdown on the right.
+        titleLabel.setFont(titleLabel.getFont().deriveFont(Font.BOLD, 18f));
+        timerLabel.setFont(timerLabel.getFont().deriveFont(Font.BOLD, 16f));
+        JPanel top = new JPanel(new BorderLayout());
+        top.add(titleLabel, BorderLayout.WEST);
+        top.add(timerLabel, BorderLayout.EAST);
         add(top, BorderLayout.NORTH);
 
-        // Middle: the four answer buttons in a 2x2 grid (GridLayout = equal-sized cells).
-        JPanel grid = new JPanel(new GridLayout(2, 2, 12, 12));
+        // Middle: "Question 1 of 3", the question, then the four options under each other.
+        JPanel middle = new JPanel();
+        middle.setLayout(new BoxLayout(middle, BoxLayout.Y_AXIS));
+        questionLabel.setFont(questionLabel.getFont().deriveFont(16f));
+        middle.add(progressLabel);
+        middle.add(questionLabel);
         for (int i = 0; i < 4; i++) {
-            JButton b = new JButton();
-            b.setFont(Style.BODY.deriveFont(Font.BOLD, 18f));
-            b.setBackground(COLOURS[i]);
-            b.setForeground(Color.WHITE);
-            b.setFocusPainted(false);
-            final int option = i;                        // the lambda below needs a fixed copy of i
-            b.addActionListener(e -> choose(option));
-            answerButtons[i] = b;
-            grid.add(b);
+            options[i] = new JRadioButton();
+            options[i].setFont(options[i].getFont().deriveFont(15f));
+            group.add(options[i]);
+            middle.add(options[i]);
+            options[i].addActionListener(e -> saveChoice());   // remember the answer as soon as it's clicked
         }
-        add(grid, BorderLayout.CENTER);
+        add(middle, BorderLayout.CENTER);
 
         // Bottom: navigation buttons.
-        prevButton.setFont(Style.BODY);
-        nextButton.setFont(Style.BODY);
-        submitButton.setFont(Style.BODY.deriveFont(Font.BOLD));
         JPanel bottom = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         bottom.add(prevButton);
         bottom.add(nextButton);
         bottom.add(submitButton);
         add(bottom, BorderLayout.SOUTH);
 
-        prevButton.addActionListener(e -> move(-1));
-        nextButton.addActionListener(e -> move(+1));
+        prevButton.addActionListener(e -> { index--; showQuestion(); });
+        nextButton.addActionListener(e -> { index++; showQuestion(); });
         submitButton.addActionListener(e -> confirmSubmit());
     }
 
@@ -121,42 +104,30 @@ class QuestionPanel extends JPanel {
         return timer.isRunning();
     }
 
-    // Puts question number 'index' on screen and frames the answer already given (if any).
+    // Puts question number 'index' on screen and re-selects any answer already given.
     private void showQuestion() {
         Question q = questions.get(index);
         progressLabel.setText("Question " + (index + 1) + " of " + questions.size());
-        // <html> lets long text wrap onto several lines.
-        questionLabel.setText("<html><body style='width:640px; padding:6px 0'>"
-                + Style.escape(q.getQuestionText()) + "</body></html>");
+        // <html> lets a long question wrap onto several lines.
+        questionLabel.setText("<html><body style='width:560px; padding:8px 0'>"
+                + escape(q.getQuestionText()) + "</body></html>");
         String[] texts = {q.getOptionA(), q.getOptionB(), q.getOptionC(), q.getOptionD()};
+        group.clearSelection();
+        Character chosen = answers.get(q.getQuestionId());
         for (int i = 0; i < 4; i++) {
-            answerButtons[i].setText("<html><center>" + SHAPES[i] + "&nbsp; " + LETTERS[i] + ")&nbsp; "
-                    + Style.escape(texts[i]) + "</center></html>");
+            options[i].setText(LETTERS[i] + ")  " + texts[i]);
+            options[i].setSelected(chosen != null && chosen == LETTERS[i]);
         }
-        showChosen();
         prevButton.setEnabled(index > 0);
         nextButton.setEnabled(index < questions.size() - 1);
     }
 
-    // Answer button 'option' (0-3) was clicked: remember it and show the frame.
-    private void choose(int option) {
-        answers.put(questions.get(index).getQuestionId(), LETTERS[option]);
-        showChosen();
-    }
-
-    // Thick frame on the chosen answer, none on the others.
-    private void showChosen() {
-        Character chosen = answers.get(questions.get(index).getQuestionId());
+    private void saveChoice() {
         for (int i = 0; i < 4; i++) {
-            boolean isChosen = chosen != null && chosen == LETTERS[i];
-            answerButtons[i].setBorder(isChosen ? CHOSEN : NOT_CHOSEN);
+            if (options[i].isSelected()) {
+                answers.put(questions.get(index).getQuestionId(), LETTERS[i]);
+            }
         }
-    }
-
-    // Previous (-1) or Next (+1).
-    private void move(int step) {
-        index += step;
-        showQuestion();
     }
 
     // Runs every second: updates the countdown and submits automatically at 00:00.
@@ -169,7 +140,7 @@ class QuestionPanel extends JPanel {
             return;
         }
         timerLabel.setText(String.format("Time left %02d:%02d", secondsLeft / 60, secondsLeft % 60));
-        timerLabel.setForeground(secondsLeft < 5 * 60 ? Color.RED : null);   // red in the last 5 minutes
+        timerLabel.setForeground(secondsLeft < 60 ? Color.RED : null);   // red in the last minute
     }
 
     private void confirmSubmit() {
@@ -191,5 +162,10 @@ class QuestionPanel extends JPanel {
         }
         timer.stop();
         frame.submit(session, answers, timeUp);
+    }
+
+    // Stops text like "List<String>" from being read as HTML tags.
+    private static String escape(String text) {
+        return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 }

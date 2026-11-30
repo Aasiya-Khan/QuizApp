@@ -20,11 +20,6 @@ final class Style {
         return BorderFactory.createEmptyBorder(20, 24, 20, 24);
     }
 
-    // Stops text like "List<String>" from being read as HTML tags inside <html> labels.
-    static String escape(String text) {
-        return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
-    }
-
     // The font FlatLaf uses, so our sizes match its style.
     private static Font baseFont() {
         return UIManager.getFont("Label.font");

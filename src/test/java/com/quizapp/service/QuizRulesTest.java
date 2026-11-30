@@ -100,13 +100,6 @@ class QuizRulesTest {
     }
 
     @Test
-    void wrongQuestionsListsWrongAndUnanswered() {
-        // Q1 right, Q2 wrong, Q3 not answered -> Q2 and Q3 to review
-        List<Question> wrong = QuizRules.wrongQuestions(QUESTIONS, Map.of(1, 'B', 2, 'A'));
-        assertEquals(List.of(QUESTIONS.get(1), QUESTIONS.get(2)), wrong);
-    }
-
-    @Test
     void lowercaseAnswerStillCounts() {
         assertEquals(1, QuizRules.score(QUESTIONS, Map.of(1, 'b')));
     }

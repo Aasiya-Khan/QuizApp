@@ -57,7 +57,7 @@ public final class QuizFrame extends JFrame {
         deck.add(resultPanel, RESULT);
         setContentPane(deck);
         setUpBusyLayer();
-        setSize(880, 600);
+        setSize(760, 480);
         setLocationRelativeTo(null);   // centre of the screen
 
         // Ask before closing during a quiz instead of closing straight away.
@@ -109,7 +109,7 @@ public final class QuizFrame extends JFrame {
         runInBackground("Submitting your answers...",
                 () -> service.submit(session, answers),
                 result -> {
-                    resultPanel.show(result, answers, timeUp);
+                    resultPanel.show(result, timeUp);
                     cards.show(deck, RESULT);
                 },
                 this::showQuizList);   // if it fails (e.g. too late): back to the list
