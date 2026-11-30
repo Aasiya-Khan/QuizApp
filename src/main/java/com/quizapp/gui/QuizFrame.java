@@ -57,7 +57,7 @@ public final class QuizFrame extends JFrame {
         deck.add(resultPanel, RESULT);
         setContentPane(deck);
         setUpBusyLayer();
-        setSize(760, 480);
+        setSize(880, 600);
         setLocationRelativeTo(null);   // centre of the screen
 
         // Ask before closing during a quiz instead of closing straight away.

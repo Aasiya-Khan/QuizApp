@@ -230,3 +230,15 @@
   - `table.getTableHeader()` is the grey row with the column names; it has its own font.
   - `setRowHeight(32)`: rows must be taller when the font is bigger, or the text gets cut off.
 - **Learned:** _(your words)_
+
+## S3-09 · Polish: test screen with 4 coloured answer buttons (30 Nov)
+- **Did:** replaced the 4 radio buttons with 4 big coloured buttons in a 2x2 grid (▲ teal, ◆ purple, ● orange, ■ slate, white text); the chosen answer gets a thick black frame. Question and timer are 22pt; the timer turns red in the last 5 minutes. Window is a bit bigger (880 x 600). Checked in the running app.
+- **Why:** big buttons are easier to hit and read; the shapes mean students who can't tell colours apart still know which is which.
+- **Notes:**
+  - **GridLayout(2, 2, 12, 12):** 2 rows, 2 columns, 12 px gaps; every cell is the same size.
+  - **Simpler than before:** no radio buttons and no ButtonGroup. A click calls `choose(option)`, which saves the letter in `answers` and calls `showChosen()` to move the black frame.
+  - **Same-size borders:** the chosen button gets a 5 px black line, the others 5 px of empty space, so nothing jumps when the frame moves.
+  - `final int option = i;`: a lambda can only use variables that don't change, so each button gets its own fixed copy of its number.
+  - Colours work on macOS without extra tricks because FlatLaf draws the buttons (the old macOS look ignores setBackground).
+  - `move(-1)` / `move(+1)` replace the two separate Previous / Next blocks.
+- **Learned:** _(your words)_
