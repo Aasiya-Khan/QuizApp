@@ -28,6 +28,31 @@ answers go to MySQL on the teacher's Mac over a local network (e.g. a phone hots
    ```
 5. Results: `mysql -u root -p < sql/results.sql`
 
+## How to add a test from a spreadsheet (teacher's Mac, terminal)
+
+1. In Excel or Google Sheets, make these 6 columns with this header row:
+   ```
+   question,option_a,option_b,option_c,option_d,correct
+   ```
+   One question per row; `correct` is A, B, C or D. Save as **CSV** into `docs/` (example: `docs/sample_test.csv`).
+2. Copy `sql/tests/import_template.sql` to e.g. `sql/tests/my_test.sql` and change every `CHANGE THIS`
+   value: title, topic, opens/closes (`YYYY-MM-DD HH:MM:SS`), duration, and the CSV path.
+3. Once after each MySQL restart, allow file loading (as root, inside `mysql -u root -p`):
+   ```sql
+   SET GLOBAL local_infile = 1;
+   ```
+   (`SET PERSIST local_infile = 1;` keeps it on after restarts.)
+4. From the project folder, run it with the MySQL 8 client:
+   ```
+   /usr/local/mysql/bin/mysql --local-infile=1 -u root -p < sql/tests/my_test.sql
+   ```
+5. **Read the output.** `SHOW WARNINGS` must print nothing, and `questions_loaded` must equal the number of rows in your CSV.
+
+**Limitation:** a bad row (e.g. `correct` = `E`) is **skipped with a warning**, the other rows and the quiz are still saved,
+and the warning doesn't say which row it was. If the count is short, fix the CSV, delete the quiz
+(`DELETE FROM quizzes WHERE quiz_id = <id>;`, its questions go with it) and run the script again.
+Empty options are not caught either, so check the CSV before importing.
+
 ## Student laptop
 
 Needs Java 17 or newer. Put these two files in one folder:

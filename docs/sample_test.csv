@@ -1,0 +1,6 @@
+question,option_a,option_b,option_c,option_d,correct
+What does JVM stand for?,Java Virtual Machine,Java Variable Method,Joint Virtual Memory,Java Visual Monitor,A
+Which keyword is used to create a class?,object,class,new,struct,B
+"Which method is called first, when a Java program starts?",start(),run(),main(),init(),C
+"What does ""static"" mean on a method?",It cannot be changed,It runs faster,It is private,It belongs to the class not an object,D
+Which of these is a loop?,while,if,switch,try,A

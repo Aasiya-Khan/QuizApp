@@ -235,3 +235,20 @@
 - **Did:** undid S3-09 and S3-10 with `git revert` (also removed the now-unused Style.escape). The test screen is back to radio buttons, and the result screen just shows the score.
 - **Why:** the coloured 2x2 buttons looked too much like Kahoot and didn't suit the app; the review list was pointless without the correct answers. Simpler is better for this project.
 - **Notes:** `git revert <commit>` makes a new commit that does the exact opposite of an old one. History is kept (nothing is erased), but the code goes back.
+
+## S3-12 · Import a test from a CSV file with LOAD DATA (terminal) (1 Dec)
+- **Did:** added docs/sample_test.csv (5 Java questions), sql/tests/import_template.sql and sql/tests/sample_import.sql; turned on `local_infile` on the server; README "How to add a test from a spreadsheet". No Java changes.
+- **Why:** the teacher can write questions in Excel / Google Sheets and load a whole test with one command instead of typing INSERTs.
+- **Tested:** sample_import.sql → quiz 5 "Java Sample (CSV)" with 5 questions, no warnings, shows as Open in the student app; the question with a comma and the one with "static" in quotes were stored exactly. A CSV with one `correct = E` row (and Windows line endings, and " b ") → 2 of 3 rows loaded, warning 3819 "Check constraint 'questions_chk_1' is violated"; " b \r" became exactly 'B'. That test quiz was deleted afterwards.
+- **Notes:**
+  - **LOAD DATA LOCAL INFILE:** the mysql client reads the file on my Mac and sends it to the server, which turns each line into a row. Needs `local_infile = 1` on the server **and** `--local-infile=1` on the client (both sides must agree, because reading files is a security risk).
+  - `FIELDS TERMINATED BY ','` splits columns; `OPTIONALLY ENCLOSED BY '"'` lets a field contain commas when it is in quotes; `""` inside quotes means one `"`. `IGNORE 1 LINES` skips the header.
+  - **Columns go into variables first** (`@question, @a, … @correct`), then `SET` cleans them up and fills the real columns. That's how `quiz_id` is added: it isn't in the CSV at all.
+  - **`SET @qid = LAST_INSERT_ID();`** right after the quiz INSERT: LAST_INSERT_ID() gives the AUTO_INCREMENT id this connection just created, so every question gets the right quiz_id.
+  - `UPPER(TRIM(REPLACE(@correct, '\r', '')))`: Excel saves Windows line endings (`\r\n`), so the last column ends with a hidden `\r`; remove it, trim spaces, make it uppercase.
+  - **CHECK constraints are enforced** (MySQL 8.0.46; enforced since 8.0.16), which is what rejects `E`.
+  - **LOCAL means "skip bad rows, don't stop":** a bad row becomes a warning and the rest is saved. That's why the script prints SHOW WARNINGS **straight after** LOAD DATA (the next statement that reads a table clears the warnings) and then the count.
+  - Not all-or-nothing: the quiz is created even if rows are skipped. Fix the CSV, delete the quiz, run again.
+  - My `mysql` command is Anaconda's old 5.7 client; use `/usr/local/mysql/bin/mysql` (the MySQL 8 one).
+  - `SET GLOBAL local_infile = 1` resets when MySQL restarts; `SET PERSIST` keeps it.
+- **Learned:** _(your words)_
