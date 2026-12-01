@@ -1,0 +1,11 @@
+question,option_a,option_b,option_c,option_d,correct
+What is encapsulation?,Keeping data private inside a class and using methods to access it,Running code in parallel,Creating many objects at once,Deleting unused objects,A
+Which keyword makes a class inherit from another class?,implements,extends,inherits,super,B
+What is a constructor?,A method that deletes objects,A kind of loop,A special method that runs when an object is created,A type of variable,C
+What does polymorphism mean?,A class can only have one method,Variables that never change,Code that runs only once,"One method name, different behaviour depending on the object",D
+Which keyword refers to the current object?,this,self,me,current,A
+What is an abstract class?,A class with no name,A class that cannot be instantiated and may have abstract methods,A class with only static methods,A class that cannot have fields,B
+Which access modifier makes a field visible only inside its own class?,public,protected,private,default,C
+What is method overriding?,"Two methods with the same name in one class, different parameters",Calling a method twice,Making a method private,A subclass giving its own version of a parent's method,D
+Can a Java class extend more than one class?,"No, only one","Yes, any number","Yes, up to two",Only if they are abstract,A
+"What is an interface, in Java?",A window in a GUI,A set of methods that classes promise to implement,A kind of loop,A database table,B

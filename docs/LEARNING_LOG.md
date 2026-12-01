@@ -252,3 +252,8 @@
   - My `mysql` command is Anaconda's old 5.7 client; use `/usr/local/mysql/bin/mysql` (the MySQL 8 one).
   - `SET GLOBAL local_infile = 1` resets when MySQL restarts; `SET PERSIST` keeps it.
 - **Learned:** _(your words)_
+
+## S3-13 · OOP Quiz imported from CSV (1 Dec)
+- **Did:** wrote docs/oop_quiz.csv (10 OOP questions: encapsulation, inheritance, constructors, polymorphism, this, abstract classes, private, overriding, single inheritance, interfaces) and sql/tests/oop_quiz.sql from the template; imported it as quiz 7 "OOP Quiz" (open until 15 Dec, 20 minutes).
+- **Result:** 10 rows loaded, no warnings; shows as Open in the student list; answers containing commas ("No, only one") were stored correctly because they are in quotes in the CSV.
+- **Learned:** _(your words)_
