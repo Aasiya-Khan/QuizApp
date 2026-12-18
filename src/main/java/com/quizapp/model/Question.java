@@ -31,4 +31,15 @@ public class Question {
     public String getOptionC() { return optionC; }
     public String getOptionD() { return optionD; }
     public char getCorrectOption() { return correctOption; }
+
+    // The text of option 'A', 'B', 'C' or 'D'.
+    public String getOption(char letter) {
+        switch (letter) {
+            case 'A': return optionA;
+            case 'B': return optionB;
+            case 'C': return optionC;
+            case 'D': return optionD;
+            default:  throw new IllegalArgumentException("Not an option letter: " + letter);
+        }
+    }
 }

@@ -273,3 +273,16 @@
   - SQL for a test quiz that opens in 2 minutes:
     `INSERT INTO quizzes (title, topic, opens_at, closes_at, duration_minutes) VALUES ('Live Test', 'Java', NOW() + INTERVAL 2 MINUTE, NOW() + INTERVAL 3 HOUR, 15);`
 - **Learned:** The app asks the server "what time is it?" only once a minute, and counts the seconds itself in between, like setting your watch by the school bell and then just reading your watch. The Timer is an alarm that rings every second; each ring, the app rewrites the Status column. The rule "is this quiz open?" sits in the Service, so the screen only shows what the Service decides.
+
+## S4-02 · Shuffled questions and options (18 Dec)
+- **Did:** each attempt now shows the questions in a random order, and each question's four options in a random order. New `model/ShuffledQuestion`; `QuizRules.shuffle()`, `toOriginalAnswers()`, `originals()`; `Question.getOption(letter)`; `QuizSession` now holds `ShuffledQuestion`s; `QuizService.startQuiz()` shuffles and `submit()` translates the answers back before scoring; `QuestionPanel` shows `getOptionText(i)`. 4 new tests in QuizRulesTest, 1 in QuizServiceTest; 2 old service tests updated to click "on screen" letters.
+- **Why:** students sitting next to each other see different orders, so copying "the answer is C" from a neighbour doesn't work.
+- **Layers:** Service shuffles and translates (all the logic), Model carries the shuffled question, GUI just shows option i and remembers which on-screen letter was clicked. The DAO and the database are unchanged: the shuffle is never saved.
+- **Tested:** in the real app as 126M1H011 on "Live Test": the questions came in the order q39, q43, q36, … and e.g. q39's options were shown as A,C,B,D. The script clicked the correct option wherever it appeared on screen → MySQL saved score 10 / 10.
+- **Notes:**
+  - **The key idea, `order`:** for each question we keep a small array, e.g. `{'C','A','D','B'}` = "screen A shows original C, screen B shows original A, …". `originalLetter('B')` → 'A'; `screenLetter('C')` → 'A'.
+  - **Scoring never uses the on-screen letter.** The GUI sends what was clicked on screen; `toOriginalAnswers()` turns each into the original letter; then the old `score()` compares it with `correct_option` from MySQL, exactly as before. So `score()` didn't change at all.
+  - `Collections.shuffle(list, random)` = shuffling a deck of cards. We shuffle a **copy**; the list from the database is never changed.
+  - **Seed = attempt ID.** `new Random(attemptId)`: a "seed" is the starting point of the random numbers. Different attempt → different order; the same attempt resumed after a crash → the same order again, so the student isn't confused.
+  - Tests use `new Random(seed)` with 50 different seeds, so they aren't "lucky" with one order and they give the same result every run.
+- **Learned:** The Service mixes up the questions like a deck of cards and writes down a small "key" for each question saying which original option went where. When the student submits, the Service uses the key to turn their on-screen letters back into the original letters, and only then marks them. So the shuffle changes what the student sees, but never the marking.

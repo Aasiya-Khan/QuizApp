@@ -10,6 +10,8 @@ answers go to MySQL on the teacher's Mac over a local network (e.g. a phone hots
 
 - **Live test list:** the Status column counts down by itself ("Opens in 01:59", "Open, closes in 1:45:12", "Closed")
   and the Start button switches on when a quiz opens. It uses the server's clock (MySQL `NOW()`), not the laptop's.
+- **Shuffled questions and options:** every attempt shows the questions, and each question's four options, in a
+  random order. Marking still compares with the original correct option, so the shuffle never changes a score.
 
 ## Teacher's Mac (server)
 

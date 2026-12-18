@@ -7,11 +7,11 @@ import java.util.List;
 public class QuizSession {
     private final int attemptId;
     private final Quiz quiz;
-    private final List<Question> questions;
+    private final List<ShuffledQuestion> questions;   // in this student's shuffled order
     private final LocalDateTime deadline;    // server time when answers must be in
     private final LocalDateTime serverNow;   // server time when this session was created (for the countdown)
 
-    public QuizSession(int attemptId, Quiz quiz, List<Question> questions,
+    public QuizSession(int attemptId, Quiz quiz, List<ShuffledQuestion> questions,
                        LocalDateTime deadline, LocalDateTime serverNow) {
         this.attemptId = attemptId;
         this.quiz = quiz;
@@ -22,7 +22,7 @@ public class QuizSession {
 
     public int getAttemptId() { return attemptId; }
     public Quiz getQuiz() { return quiz; }
-    public List<Question> getQuestions() { return questions; }
+    public List<ShuffledQuestion> getQuestions() { return questions; }
     public LocalDateTime getDeadline() { return deadline; }
     public LocalDateTime getServerNow() { return serverNow; }
 }

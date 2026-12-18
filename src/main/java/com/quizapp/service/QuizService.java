@@ -11,6 +11,7 @@ import com.quizapp.model.Quiz;
 import com.quizapp.model.QuizResult;
 import com.quizapp.model.QuizSession;
 import com.quizapp.model.QuizStatus;
+import com.quizapp.model.ShuffledQuestion;
 import com.quizapp.model.Student;
 import com.quizapp.util.DBConnection;
 
@@ -21,6 +22,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 
 // The chef: takes the GUI's order, asks the DAOs (clerks) for ingredients,
 // applies the exam rules (QuizRules) and returns a ready plate or a clear QuizException.
@@ -157,20 +159,27 @@ public class QuizService {
             if (!now.isBefore(deadline)) {
                 throw new QuizException("Your time for this quiz is up.");
             }
-            return new QuizSession(attemptId, quiz, questions, deadline, now);
+            // Each attempt gets its own random order. The attempt ID is the "seed" (starting point)
+            // of the random numbers: a different attempt gives a different order, and the SAME
+            // attempt (resumed after a crash) gives the same order again.
+            List<ShuffledQuestion> shuffled = QuizRules.shuffle(questions, new Random(attemptId));
+            return new QuizSession(attemptId, quiz, shuffled, deadline, now);
         } catch (SQLException e) {
             throw databaseError(e);
         }
     }
 
-    // Score the answers and save them. answers maps question_id -> chosen letter.
+    // Score the answers and save them.
+    // answers maps question_id -> the letter the student clicked ON SCREEN (A-D after shuffling).
+    // They are turned back into original letters first, so scoring is never fooled by the shuffle.
     public QuizResult submit(QuizSession session, Map<Integer, Character> answers) throws QuizException {
         try {
             if (QuizRules.isLate(session.getDeadline(), timeDAO.now())) {
                 throw new QuizException("Time was up at " + session.getDeadline().format(TIME_FORMAT)
                         + ". Your answers were not accepted.");
             }
-            int score = QuizRules.score(session.getQuestions(), answers);
+            Map<Integer, Character> original = QuizRules.toOriginalAnswers(session.getQuestions(), answers);
+            int score = QuizRules.score(QuizRules.originals(session.getQuestions()), original);
             int total = session.getQuestions().size();
             if (!attemptDAO.submit(session.getAttemptId(), score, total)) {
                 throw new QuizException("This quiz was already submitted.");

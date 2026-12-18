@@ -11,6 +11,7 @@ import com.quizapp.model.Quiz;
 import com.quizapp.model.QuizResult;
 import com.quizapp.model.QuizSession;
 import com.quizapp.model.QuizStatus;
+import com.quizapp.model.ShuffledQuestion;
 import com.quizapp.model.Student;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -18,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import java.sql.SQLException;
 import java.sql.SQLIntegrityConstraintViolationException;
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -133,7 +135,7 @@ class QuizServiceTest {
     @Test
     void submitScoresAndSaves() throws Exception {
         QuizSession session = service.startQuiz(ALI, 1);
-        QuizResult result = service.submit(session, Map.of(1, 'B', 2, 'A'));   // 1 right, 1 wrong
+        QuizResult result = service.submit(session, onScreen(session, Map.of(1, 'B', 2, 'A')));   // 1 right, 1 wrong
         assertEquals(1, result.getScore());
         assertEquals(2, result.getTotal());
         assertEquals(1, attempts.saved.getScore());
@@ -149,9 +151,30 @@ class QuizServiceTest {
     @Test
     void secondSubmitIsRefused() throws Exception {
         QuizSession session = service.startQuiz(ALI, 1);
-        service.submit(session, Map.of(1, 'B'));
-        assertThrows(QuizException.class, () -> service.submit(session, Map.of(1, 'B', 2, 'C')));
+        service.submit(session, onScreen(session, Map.of(1, 'B')));
+        assertThrows(QuizException.class, () -> service.submit(session, onScreen(session, Map.of(1, 'B', 2, 'C'))));
         assertEquals(1, attempts.saved.getScore());   // first score kept
+    }
+
+    @Test
+    void startedQuizIsShuffledButComplete() throws Exception {
+        QuizSession session = service.startQuiz(ALI, 1);
+        assertEquals(2, session.getQuestions().size());
+        QuizResult result = service.submit(session, onScreen(session, Map.of(1, 'B', 2, 'C')));
+        assertEquals(2, result.getScore());   // both right, whatever order they were shown in
+    }
+
+    // The tests think in ORIGINAL letters (question 1's answer is B). This finds where those
+    // options appeared on screen for this session, i.e. what the student would have clicked.
+    private static Map<Integer, Character> onScreen(QuizSession session, Map<Integer, Character> original) {
+        Map<Integer, Character> clicked = new HashMap<>();
+        for (ShuffledQuestion q : session.getQuestions()) {
+            Character letter = original.get(q.getQuestionId());
+            if (letter != null) {
+                clicked.put(q.getQuestionId(), q.screenLetter(letter));
+            }
+        }
+        return clicked;
     }
 
     // ---- database problems ----

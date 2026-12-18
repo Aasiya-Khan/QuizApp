@@ -1,7 +1,7 @@
 package com.quizapp.gui;
 
-import com.quizapp.model.Question;
 import com.quizapp.model.QuizSession;
+import com.quizapp.model.ShuffledQuestion;
 
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
@@ -41,9 +41,9 @@ class QuestionPanel extends JPanel {
     private final Timer timer = new Timer(1000, e -> tick());   // calls tick() every second
 
     private QuizSession session;
-    private List<Question> questions;
+    private List<ShuffledQuestion> questions;          // already shuffled by the Service
     private int index;                                  // which question is on screen (0 = first)
-    private Map<Integer, Character> answers;            // question_id -> chosen letter
+    private Map<Integer, Character> answers;            // question_id -> letter clicked ON SCREEN
     private Duration clockOffset;                       // server time minus this laptop's time
 
     QuestionPanel(QuizFrame frame) {
@@ -106,16 +106,15 @@ class QuestionPanel extends JPanel {
 
     // Puts question number 'index' on screen and re-selects any answer already given.
     private void showQuestion() {
-        Question q = questions.get(index);
+        ShuffledQuestion q = questions.get(index);
         progressLabel.setText("Question " + (index + 1) + " of " + questions.size());
         // <html> lets a long question wrap onto several lines.
         questionLabel.setText("<html><body style='width:560px; padding:8px 0'>"
                 + escape(q.getQuestionText()) + "</body></html>");
-        String[] texts = {q.getOptionA(), q.getOptionB(), q.getOptionC(), q.getOptionD()};
         group.clearSelection();
         Character chosen = answers.get(q.getQuestionId());
         for (int i = 0; i < 4; i++) {
-            options[i].setText(LETTERS[i] + ")  " + texts[i]);
+            options[i].setText(LETTERS[i] + ")  " + q.getOptionText(i));   // option in shuffled place i
             options[i].setSelected(chosen != null && chosen == LETTERS[i]);
         }
         prevButton.setEnabled(index > 0);
