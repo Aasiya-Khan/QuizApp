@@ -77,6 +77,7 @@ public final class QuizFrame extends JFrame {
     // Each one runs the Service call in the background, then updates the screen.
 
     void showLogin() {
+        listPanel.stopLiveUpdates();
         student = null;
         loginPanel.clearId();
         cards.show(deck, LOGIN);
@@ -100,6 +101,7 @@ public final class QuizFrame extends JFrame {
         runInBackground("Starting the quiz...",
                 () -> service.startQuiz(student, quizId),
                 session -> {
+                    listPanel.stopLiveUpdates();   // the list is hidden now; stop its countdown
                     questionPanel.start(session);
                     cards.show(deck, QUESTIONS);
                 });
@@ -201,6 +203,7 @@ public final class QuizFrame extends JFrame {
                 return;
             }
         }
+        listPanel.stopLiveUpdates();   // stop the quiz list's one-second timer before closing
         System.exit(0);
     }
 

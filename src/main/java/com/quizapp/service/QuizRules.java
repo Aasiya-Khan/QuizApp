@@ -4,6 +4,7 @@ import com.quizapp.model.Question;
 import com.quizapp.model.Quiz;
 import com.quizapp.model.QuizStatus;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -26,6 +27,26 @@ public final class QuizRules {
             return QuizStatus.OPEN;
         }
         return QuizStatus.CLOSED;
+    }
+
+    // The text for the Status column of the quiz list, e.g.
+    // "Opens in 01:59", "Open, closes in 1:45:12" or "Closed".
+    public static String statusText(Quiz quiz, LocalDateTime now) {
+        switch (status(quiz, now)) {
+            case NOT_OPEN_YET: return "Opens in " + countdown(Duration.between(now, quiz.getOpensAt()));
+            case OPEN:         return "Open, closes in " + countdown(Duration.between(now, quiz.getClosesAt()));
+            default:           return "Closed";
+        }
+    }
+
+    // Under an hour: mm:ss (e.g. 01:59). An hour or more: h:mm:ss (e.g. 26:30:00).
+    // Seconds are rounded UP, so it never shows 00:00 while the quiz is still not open.
+    static String countdown(Duration left) {
+        long seconds = (left.toMillis() + 999) / 1000;
+        long h = seconds / 3600;
+        long m = (seconds % 3600) / 60;
+        long s = seconds % 60;
+        return h > 0 ? String.format("%d:%02d:%02d", h, m, s) : String.format("%02d:%02d", m, s);
     }
 
     // Start time + duration, but never later than the quiz's closing time.

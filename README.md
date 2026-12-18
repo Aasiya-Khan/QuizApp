@@ -6,6 +6,11 @@ answers go to MySQL on the teacher's Mac over a local network (e.g. a phone hots
 **Stack:** Java 17 · Maven · MySQL 8 · Swing · JUnit 5
 **Layers:** GUI (`gui/`) → Service (`service/`) → DAO (`dao/`) → MySQL. Models (`model/`) carry data between layers.
 
+## Features
+
+- **Live test list:** the Status column counts down by itself ("Opens in 01:59", "Open, closes in 1:45:12", "Closed")
+  and the Start button switches on when a quiz opens. It uses the server's clock (MySQL `NOW()`), not the laptop's.
+
 ## Teacher's Mac (server)
 
 1. Build the database (also resets the test data):

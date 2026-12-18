@@ -5,6 +5,7 @@ import com.quizapp.model.Quiz;
 import com.quizapp.model.QuizStatus;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -102,5 +103,37 @@ class QuizRulesTest {
     @Test
     void lowercaseAnswerStillCounts() {
         assertEquals(1, QuizRules.score(QUESTIONS, Map.of(1, 'b')));
+    }
+
+    // ---- live status text (S4-01) ----
+
+    @Test
+    void notOpenYetCountsDownInMinutesAndSeconds() {
+        assertEquals("Opens in 01:59", QuizRules.statusText(QUIZ, OPENS.minusSeconds(119)));
+    }
+
+    @Test
+    void openCountsDownToClosing() {
+        assertEquals("Open, closes in 1:59:30", QuizRules.statusText(QUIZ, OPENS.plusSeconds(30)));
+        assertEquals("Open, closes in 00:05", QuizRules.statusText(QUIZ, CLOSES.minusSeconds(5)));
+    }
+
+    @Test
+    void statusTextSwitchesExactlyAtOpeningAndClosing() {
+        assertEquals("Opens in 00:01", QuizRules.statusText(QUIZ, OPENS.minusSeconds(1)));
+        assertTrue(QuizRules.statusText(QUIZ, OPENS).startsWith("Open, closes in"));
+        assertEquals("Closed", QuizRules.statusText(QUIZ, CLOSES));
+    }
+
+    @Test
+    void countdownRoundsUpSoItNeverShowsZeroTooEarly() {
+        assertEquals("00:01", QuizRules.countdown(Duration.ofMillis(200)));
+    }
+
+    @Test
+    void serverClockRemembersHowFarTheLaptopIsOff() {
+        // Laptop says 10:00, server says 10:03: the laptop is 3 minutes slow.
+        ServerClock clock = new ServerClock(OPENS.plusMinutes(3), OPENS);
+        assertEquals(Duration.ofMinutes(3), clock.getOffset());
     }
 }

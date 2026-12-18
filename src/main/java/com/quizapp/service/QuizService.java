@@ -100,6 +100,16 @@ public class QuizService {
         }
     }
 
+    // Asks MySQL for the time once and returns a clock that keeps counting on this laptop.
+    // The live quiz list calls this when it opens and again every 60 seconds.
+    public ServerClock serverClock() throws QuizException {
+        try {
+            return new ServerClock(timeDAO.now());
+        } catch (SQLException e) {
+            throw databaseError(e);
+        }
+    }
+
     // Start (or resume) a quiz. Rules checked, in order:
     // quiz exists -> quiz is open -> has questions -> not already submitted -> time not up.
     public QuizSession startQuiz(Student student, int quizId) throws QuizException {

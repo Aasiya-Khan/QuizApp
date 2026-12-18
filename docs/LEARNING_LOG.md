@@ -257,3 +257,19 @@
 - **Did:** wrote docs/oop_quiz.csv (10 OOP questions: encapsulation, inheritance, constructors, polymorphism, this, abstract classes, private, overriding, single inheritance, interfaces) and sql/tests/oop_quiz.sql from the template; imported it as quiz 7 "OOP Quiz" (open until 15 Dec, 20 minutes).
 - **Result:** 10 rows loaded, no warnings; shows as Open in the student list; answers containing commas ("No, only one") were stored correctly because they are in quotes in the CSV.
 - **Learned:** _(your words)_
+
+## S4-01 · Live test list: countdowns that update by themselves (18 Dec)
+- **Did:** the Status column now counts down every second: "Opens in 01:59" → "Open, closes in 1:45:12" → "Closed", and the Start button switches on only while the selected quiz is open. New `service/ServerClock`, new `QuizRules.statusText()` + `countdown()`, new `QuizService.serverClock()`; `QuizListPanel` got a 1-second `javax.swing.Timer`; `QuizFrame` stops that timer when the list is left (quiz started, log out, window closed). 5 new JUnit tests.
+- **Why:** before, a student had to keep pressing Refresh to see a quiz open. Now the screen does it, so everyone can start the moment the quiz opens.
+- **Layers:** GUI (`QuizListPanel`: shows the text, runs the timer) → Service (`QuizRules`: decides the status and the text; `ServerClock`: the time) → DAO (`TimeDAO.now()`) → MySQL (`SELECT NOW()`).
+- **Tested:** quiz 9 "Flip Test" created to open 2 minutes later and close 1 minute after that. Without any clicking the row went "Opens in 00:02" (Start off) → "Open, closes in 00:52" (Start on) → "Closed"; the 60-second re-syncs happened in between without disturbing it.
+- **Notes:**
+  - **Server time, never the laptop clock.** A student's laptop clock can be wrong (or changed on purpose). So the list asks MySQL `SELECT NOW()` once, and `ServerClock` remembers the **offset** = server time − laptop time. Every second: server time = laptop time + offset. No server call per second.
+  - **Re-sync every 60 s:** the laptop clock can drift a little, so once a minute the list quietly asks MySQL again (a `SwingWorker`, so the window never freezes; no "please wait" box). If the server can't be reached, it keeps the old clock and tries again a minute later.
+  - **`javax.swing.Timer`** (not `java.util.Timer`) runs its code on the Swing thread, so it is safe to change the table from it. Same timer type as the countdown on the question screen.
+  - **Countdown format:** under an hour `mm:ss` (01:59); an hour or more `h:mm:ss` (1:45:12), so the two can't be confused and the seconds always tick. Seconds round **up**, so it never shows 00:00 while the quiz is still closed.
+  - The status rule lives in the Service (`QuizRules`), the GUI only displays it. Start being greyed out is just a hint: `QuizService.startQuiz()` still checks the time on the server when Start is pressed.
+  - `stopLiveUpdates()` is called when the list is left, and before the app exits, so the timer isn't ticking for a hidden screen.
+  - SQL for a test quiz that opens in 2 minutes:
+    `INSERT INTO quizzes (title, topic, opens_at, closes_at, duration_minutes) VALUES ('Live Test', 'Java', NOW() + INTERVAL 2 MINUTE, NOW() + INTERVAL 3 HOUR, 15);`
+- **Learned:** The app asks the server "what time is it?" only once a minute, and counts the seconds itself in between, like setting your watch by the school bell and then just reading your watch. The Timer is an alarm that rings every second; each ring, the app rewrites the Status column. The rule "is this quiz open?" sits in the Service, so the screen only shows what the Service decides.
