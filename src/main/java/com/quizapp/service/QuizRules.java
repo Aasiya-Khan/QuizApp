@@ -150,9 +150,17 @@ public final class QuizRules {
         return KEEP_PRACTISING;
     }
 
+    // Correct answers may only be shown once the quiz has closed for everyone (S4-04),
+    // otherwise a student who finished early could pass them on to students still taking it.
+    public static boolean answersVisible(Quiz quiz, LocalDateTime now) {
+        return status(quiz, now) == QuizStatus.CLOSED;
+    }
+
     // One review line per question, in the order the student saw them, using the ON-SCREEN letters.
     // Right or wrong is decided with the ORIGINAL letters, the same way score() does it.
-    public static List<AnswerReview> review(List<ShuffledQuestion> questions, Map<Integer, Character> screenAnswers) {
+    // showCorrect = false leaves the correct answer out completely (null), so the screen cannot show it.
+    public static List<AnswerReview> review(List<ShuffledQuestion> questions, Map<Integer, Character> screenAnswers,
+                                            boolean showCorrect) {
         Map<Integer, Character> original = toOriginalAnswers(questions, screenAnswers);
         List<AnswerReview> reviews = new ArrayList<>();
         for (int i = 0; i < questions.size(); i++) {
@@ -166,8 +174,8 @@ public final class QuizRules {
                     q.getQuestionText(),
                     chosenScreen,
                     chosenScreen == null ? null : q.getOptionText(chosenScreen - 'A'),
-                    correctScreen,
-                    q.getOptionText(correctScreen - 'A'),
+                    showCorrect ? correctScreen : null,
+                    showCorrect ? q.getOptionText(correctScreen - 'A') : null,
                     chosenOriginal != null && chosenOriginal == correctOriginal));
         }
         return reviews;

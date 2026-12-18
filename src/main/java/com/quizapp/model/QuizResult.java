@@ -11,13 +11,16 @@ public class QuizResult {
     private final int percent;
     private final String message;
     private final List<AnswerReview> reviews;
+    private final String answersNote;   // "Correct answers will be shown after ..." or null if they are shown
 
-    public QuizResult(int score, int total, int percent, String message, List<AnswerReview> reviews) {
+    public QuizResult(int score, int total, int percent, String message, List<AnswerReview> reviews,
+                      String answersNote) {
         this.score = score;
         this.total = total;
         this.percent = percent;
         this.message = message;
         this.reviews = List.copyOf(reviews);   // read-only copy
+        this.answersNote = answersNote;
     }
 
     public int getScore() { return score; }
@@ -25,4 +28,5 @@ public class QuizResult {
     public int getPercent() { return percent; }
     public String getMessage() { return message; }
     public List<AnswerReview> getReviews() { return reviews; }
+    public String getAnswersNote() { return answersNote; }
 }

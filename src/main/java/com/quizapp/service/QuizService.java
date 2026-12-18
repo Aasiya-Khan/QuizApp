@@ -174,7 +174,8 @@ public class QuizService {
     // They are turned back into original letters first, so scoring is never fooled by the shuffle.
     public QuizResult submit(QuizSession session, Map<Integer, Character> answers) throws QuizException {
         try {
-            if (QuizRules.isLate(session.getDeadline(), timeDAO.now())) {
+            LocalDateTime now = timeDAO.now();   // server time: decides "late" and "answers visible"
+            if (QuizRules.isLate(session.getDeadline(), now)) {
                 throw new QuizException("Time was up at " + session.getDeadline().format(TIME_FORMAT)
                         + ". Your answers were not accepted.");
             }
@@ -185,8 +186,12 @@ public class QuizService {
                 throw new QuizException("This quiz was already submitted.");
             }
             int percent = QuizRules.percent(score, total);
+            Quiz quiz = session.getQuiz();
+            boolean showCorrect = QuizRules.answersVisible(quiz, now);
+            String answersNote = showCorrect ? null
+                    : "Correct answers will be shown after " + quiz.getClosesAt().format(TIME_FORMAT) + ".";
             return new QuizResult(score, total, percent, QuizRules.message(percent),
-                    QuizRules.review(session.getQuestions(), answers));
+                    QuizRules.review(session.getQuestions(), answers, showCorrect), answersNote);
         } catch (SQLException e) {
             throw databaseError(e);
         }

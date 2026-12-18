@@ -174,6 +174,25 @@ class QuizServiceTest {
         assertEquals(1, result.getReviews().stream().filter(r -> r.isCorrect()).count());
     }
 
+    @Test
+    void correctAnswersHiddenWhileTheQuizIsStillOpen() throws Exception {
+        QuizSession session = service.startQuiz(ALI, 1);            // 10:05, quiz open until 12:00
+        QuizResult result = service.submit(session, onScreen(session, Map.of(1, 'A', 2, 'A')));
+        assertEquals("Correct answers will be shown after 1 Dec, 12:00.", result.getAnswersNote());
+        assertTrue(result.getReviews().stream().noneMatch(r -> r.isCorrectAnswerShown()));
+        assertEquals(0, result.getScore());                         // score still given
+    }
+
+    @Test
+    void correctAnswersShownWhenSubmittedAfterTheQuizClosed() throws Exception {
+        time.now = CLOSES.minusMinutes(10);                         // 11:50, deadline is capped at 12:00
+        QuizSession session = service.startQuiz(ALI, 1);
+        time.now = CLOSES.plusSeconds(10);                          // 12:00:10: closed, but within the grace period
+        QuizResult result = service.submit(session, onScreen(session, Map.of(1, 'A')));
+        assertEquals(null, result.getAnswersNote());
+        assertTrue(result.getReviews().stream().allMatch(r -> r.isCorrectAnswerShown()));
+    }
+
     // The tests think in ORIGINAL letters (question 1's answer is B). This finds where those
     // options appeared on screen for this session, i.e. what the student would have clicked.
     private static Map<Integer, Character> onScreen(QuizSession session, Map<Integer, Character> original) {

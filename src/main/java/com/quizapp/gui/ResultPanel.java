@@ -31,6 +31,7 @@ class ResultPanel extends JPanel {
     private final JProgressBar bar = new JProgressBar(0, 100);
     private final JLabel messageLabel = new JLabel();
     private final JLabel noteLabel = new JLabel();
+    private final JLabel answersNoteLabel = new JLabel();   // "Correct answers will be shown after ..."
     private final JPanel reviewList = new JPanel();
     private final JScrollPane reviewScroll = new JScrollPane(reviewList);
     private final Timer animation = new Timer(FRAME_MS, e -> animate());
@@ -48,12 +49,13 @@ class ResultPanel extends JPanel {
         scoreLabel.setFont(Style.TITLE);
         messageLabel.setFont(Style.TITLE);
         noteLabel.setFont(Style.BODY);
+        answersNoteLabel.setFont(Style.BODY.deriveFont(Font.ITALIC));
         bar.setStringPainted(true);          // shows "70%" on the bar
         bar.setFont(Style.BODY.deriveFont(Font.BOLD));
         bar.setBorderPainted(false);         // flat bar, no grey frame (looks the same on macOS and Windows)
         bar.setPreferredSize(new Dimension(400, 26));
         bar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 26));
-        for (Component c : new Component[]{scoreLabel, bar, messageLabel, noteLabel}) {
+        for (Component c : new Component[]{scoreLabel, bar, messageLabel, noteLabel, answersNoteLabel}) {
             ((javax.swing.JComponent) c).setAlignmentX(LEFT_ALIGNMENT);
             top.add(c);
             top.add(Box.createVerticalStrut(6));
@@ -87,6 +89,9 @@ class ResultPanel extends JPanel {
         noteLabel.setText(timeUp
                 ? "Time ran out, so your answers were submitted automatically."
                 : "Your answers have been saved.");
+        // Only shown while the quiz is still open; the Service decides (by server time).
+        answersNoteLabel.setText(result.getAnswersNote() == null ? "" : result.getAnswersNote());
+        answersNoteLabel.setVisible(result.getAnswersNote() != null);
 
         reviewList.removeAll();
         for (AnswerReview r : result.getReviews()) {
@@ -136,8 +141,9 @@ class ResultPanel extends JPanel {
         row.add(label(yours + (r.isCorrect() ? "  ✓" : "  ✗"),
                 r.isCorrect() ? Style.GREEN : Style.RED,
                 r.isCorrect() ? Style.GREEN_BG : Style.RED_BG));
-        if (!r.isCorrect()) {
-            // The correct answer, highlighted in green (only needed when the student got it wrong).
+        if (!r.isCorrect() && r.isCorrectAnswerShown()) {
+            // The correct answer, highlighted in green: only when the student got it wrong,
+            // and only once the quiz has closed (before that the Service doesn't even send it).
             row.add(label("Correct answer: " + r.getCorrectLetter() + ") " + r.getCorrectText() + "  ✓",
                     Style.GREEN, Style.GREEN_BG));
         }

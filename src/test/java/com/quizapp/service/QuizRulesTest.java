@@ -232,22 +232,45 @@ class QuizRulesTest {
                 new ShuffledQuestion(QUESTIONS.get(1), new char[]{'A', 'B', 'C', 'D'}),   // correct C -> screen C
                 new ShuffledQuestion(QUESTIONS.get(2), new char[]{'D', 'C', 'B', 'A'}));  // correct D -> screen A
         // Q1 right (clicked D on screen), Q2 wrong (clicked A), Q3 not answered.
-        List<AnswerReview> r = QuizRules.review(shown, Map.of(1, 'D', 2, 'A'));
+        List<AnswerReview> r = QuizRules.review(shown, Map.of(1, 'D', 2, 'A'), true);
 
         assertTrue(r.get(0).isCorrect());
-        assertEquals('D', r.get(0).getChosenLetter());
+        assertEquals('D', (char) r.get(0).getChosenLetter());
         assertEquals("b", r.get(0).getChosenText());      // original option B's text
 
         assertFalse(r.get(1).isCorrect());
-        assertEquals('A', r.get(1).getChosenLetter());
-        assertEquals('C', r.get(1).getCorrectLetter());
+        assertEquals('A', (char) r.get(1).getChosenLetter());
+        assertEquals('C', (char) r.get(1).getCorrectLetter());
         assertEquals("c", r.get(1).getCorrectText());
 
         assertFalse(r.get(2).isCorrect());
         assertFalse(r.get(2).isAnswered());
         assertNull(r.get(2).getChosenText());
-        assertEquals('A', r.get(2).getCorrectLetter());   // original D is shown first
+        assertEquals('A', (char) r.get(2).getCorrectLetter());   // original D is shown first
 
         assertEquals(List.of(1, 2, 3), List.of(r.get(0).getNumber(), r.get(1).getNumber(), r.get(2).getNumber()));
+    }
+
+    // ---- correct answers hidden until the quiz closes (S4-04) ----
+
+    @Test
+    void answersVisibleOnlyOnceTheQuizHasClosed() {
+        assertFalse(QuizRules.answersVisible(QUIZ, OPENS.plusMinutes(30)));
+        assertFalse(QuizRules.answersVisible(QUIZ, CLOSES.minusSeconds(1)));
+        assertTrue(QuizRules.answersVisible(QUIZ, CLOSES));
+    }
+
+    @Test
+    void hiddenReviewKeepsRightAndWrongButLeavesOutTheCorrectAnswer() {
+        List<ShuffledQuestion> shown = List.of(
+                new ShuffledQuestion(QUESTIONS.get(0), new char[]{'A', 'B', 'C', 'D'}),
+                new ShuffledQuestion(QUESTIONS.get(1), new char[]{'A', 'B', 'C', 'D'}));
+        List<AnswerReview> r = QuizRules.review(shown, Map.of(1, 'B', 2, 'A'), false);
+        assertTrue(r.get(0).isCorrect());                 // ✓ still shown
+        assertFalse(r.get(1).isCorrect());                // ✗ still shown
+        assertEquals("a", r.get(1).getChosenText());      // the student's own answer is still shown
+        assertFalse(r.get(1).isCorrectAnswerShown());
+        assertNull(r.get(1).getCorrectLetter());          // not even sent to the screen
+        assertNull(r.get(1).getCorrectText());
     }
 }

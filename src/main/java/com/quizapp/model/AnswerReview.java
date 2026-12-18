@@ -7,12 +7,12 @@ public class AnswerReview {
     private final String questionText;
     private final Character chosenLetter; // null if not answered
     private final String chosenText;      // null if not answered
-    private final char correctLetter;
-    private final String correctText;
+    private final Character correctLetter; // null while the correct answers are hidden (quiz still open)
+    private final String correctText;      // null while the correct answers are hidden
     private final boolean correct;
 
     public AnswerReview(int number, String questionText, Character chosenLetter, String chosenText,
-                        char correctLetter, String correctText, boolean correct) {
+                        Character correctLetter, String correctText, boolean correct) {
         this.number = number;
         this.questionText = questionText;
         this.chosenLetter = chosenLetter;
@@ -26,8 +26,9 @@ public class AnswerReview {
     public String getQuestionText() { return questionText; }
     public Character getChosenLetter() { return chosenLetter; }
     public String getChosenText() { return chosenText; }
-    public char getCorrectLetter() { return correctLetter; }
+    public Character getCorrectLetter() { return correctLetter; }
     public String getCorrectText() { return correctText; }
     public boolean isCorrect() { return correct; }
     public boolean isAnswered() { return chosenLetter != null; }
+    public boolean isCorrectAnswerShown() { return correctText != null; }
 }

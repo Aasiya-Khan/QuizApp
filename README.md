@@ -14,8 +14,8 @@ answers go to MySQL on the teacher's Mac over a local network (e.g. a phone hots
   random order. Marking still compares with the original correct option, so the shuffle never changes a score.
 - **Animated result screen:** a score bar fills up in about a second, with a message ("Excellent!" 80%+,
   "Good job!" 50–79%, "Keep practising!" below 50%) and a review of every question: ✓/✗, the student's answer and the
-  correct answer, in colour and with symbols. Note: the correct answers are shown right after submitting, even if
-  the quiz is still open for other students.
+  correct answer, in colour and with symbols. The correct answers are only shown once the quiz has closed (server
+  time); before that the screen says "Correct answers will be shown after <closing time>".
 
 ## Teacher's Mac (server)
 
