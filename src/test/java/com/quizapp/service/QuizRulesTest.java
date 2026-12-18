@@ -1,5 +1,6 @@
 package com.quizapp.service;
 
+import com.quizapp.model.AnswerReview;
 import com.quizapp.model.Question;
 import com.quizapp.model.Quiz;
 import com.quizapp.model.QuizStatus;
@@ -17,6 +18,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 // Tests for the pure exam rules. No database: every input is made up right here.
@@ -202,5 +204,50 @@ class QuizRulesTest {
         ShuffledQuestion again = QuizRules.shuffle(QUESTIONS, new Random(7)).get(0);
         assertEquals(first.getQuestionId(), again.getQuestionId());
         assertEquals(first.getOptionText(0), again.getOptionText(0));
+    }
+
+    // ---- result screen (S4-03) ----
+
+    @Test
+    void messageFollowsThePercentage() {
+        assertEquals("Excellent!", QuizRules.message(100));
+        assertEquals("Excellent!", QuizRules.message(80));
+        assertEquals("Good job!", QuizRules.message(79));
+        assertEquals("Good job!", QuizRules.message(50));
+        assertEquals("Keep practising!", QuizRules.message(49));
+        assertEquals("Keep practising!", QuizRules.message(0));
+    }
+
+    @Test
+    void percentRoundsDown() {
+        assertEquals(77, QuizRules.percent(7, 9));    // 77.7% -> 77, never shown better than it is
+        assertEquals(80, QuizRules.percent(4, 5));
+        assertEquals(0, QuizRules.percent(0, 0));     // no questions: no division by zero
+    }
+
+    @Test
+    void reviewShowsRightWrongAndUnansweredWithOnScreenLetters() {
+        List<ShuffledQuestion> shown = List.of(
+                new ShuffledQuestion(QUESTIONS.get(0), new char[]{'C', 'A', 'D', 'B'}),   // correct B -> screen D
+                new ShuffledQuestion(QUESTIONS.get(1), new char[]{'A', 'B', 'C', 'D'}),   // correct C -> screen C
+                new ShuffledQuestion(QUESTIONS.get(2), new char[]{'D', 'C', 'B', 'A'}));  // correct D -> screen A
+        // Q1 right (clicked D on screen), Q2 wrong (clicked A), Q3 not answered.
+        List<AnswerReview> r = QuizRules.review(shown, Map.of(1, 'D', 2, 'A'));
+
+        assertTrue(r.get(0).isCorrect());
+        assertEquals('D', r.get(0).getChosenLetter());
+        assertEquals("b", r.get(0).getChosenText());      // original option B's text
+
+        assertFalse(r.get(1).isCorrect());
+        assertEquals('A', r.get(1).getChosenLetter());
+        assertEquals('C', r.get(1).getCorrectLetter());
+        assertEquals("c", r.get(1).getCorrectText());
+
+        assertFalse(r.get(2).isCorrect());
+        assertFalse(r.get(2).isAnswered());
+        assertNull(r.get(2).getChosenText());
+        assertEquals('A', r.get(2).getCorrectLetter());   // original D is shown first
+
+        assertEquals(List.of(1, 2, 3), List.of(r.get(0).getNumber(), r.get(1).getNumber(), r.get(2).getNumber()));
     }
 }

@@ -184,7 +184,9 @@ public class QuizService {
             if (!attemptDAO.submit(session.getAttemptId(), score, total)) {
                 throw new QuizException("This quiz was already submitted.");
             }
-            return new QuizResult(score, total);
+            int percent = QuizRules.percent(score, total);
+            return new QuizResult(score, total, percent, QuizRules.message(percent),
+                    QuizRules.review(session.getQuestions(), answers));
         } catch (SQLException e) {
             throw databaseError(e);
         }

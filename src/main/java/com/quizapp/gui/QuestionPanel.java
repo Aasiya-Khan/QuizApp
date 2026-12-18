@@ -110,7 +110,7 @@ class QuestionPanel extends JPanel {
         progressLabel.setText("Question " + (index + 1) + " of " + questions.size());
         // <html> lets a long question wrap onto several lines.
         questionLabel.setText("<html><body style='width:560px; padding:8px 0'>"
-                + escape(q.getQuestionText()) + "</body></html>");
+                + Style.escape(q.getQuestionText()) + "</body></html>");
         group.clearSelection();
         Character chosen = answers.get(q.getQuestionId());
         for (int i = 0; i < 4; i++) {
@@ -161,10 +161,5 @@ class QuestionPanel extends JPanel {
         }
         timer.stop();
         frame.submit(session, answers, timeUp);
-    }
-
-    // Stops text like "List<String>" from being read as HTML tags.
-    private static String escape(String text) {
-        return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 }

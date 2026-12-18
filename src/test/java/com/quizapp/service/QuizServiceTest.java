@@ -164,6 +164,16 @@ class QuizServiceTest {
         assertEquals(2, result.getScore());   // both right, whatever order they were shown in
     }
 
+    @Test
+    void resultHasPercentMessageAndOneReviewPerQuestion() throws Exception {
+        QuizSession session = service.startQuiz(ALI, 1);
+        QuizResult result = service.submit(session, onScreen(session, Map.of(1, 'B', 2, 'A')));   // 1 of 2
+        assertEquals(50, result.getPercent());
+        assertEquals("Good job!", result.getMessage());
+        assertEquals(2, result.getReviews().size());
+        assertEquals(1, result.getReviews().stream().filter(r -> r.isCorrect()).count());
+    }
+
     // The tests think in ORIGINAL letters (question 1's answer is B). This finds where those
     // options appeared on screen for this session, i.e. what the student would have clicked.
     private static Map<Integer, Character> onScreen(QuizSession session, Map<Integer, Character> original) {

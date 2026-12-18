@@ -1,5 +1,6 @@
 package com.quizapp.service;
 
+import com.quizapp.model.AnswerReview;
 import com.quizapp.model.Question;
 import com.quizapp.model.Quiz;
 import com.quizapp.model.QuizStatus;
@@ -125,5 +126,50 @@ public final class QuizRules {
             list.add(q.getQuestion());
         }
         return list;
+    }
+
+    // ---- result screen (S4-03) ----
+
+    // Score as a whole percentage, rounded DOWN (7 of 9 = 77.7% -> 77), so it never looks better than it is.
+    public static int percent(int score, int total) {
+        return total == 0 ? 0 : score * 100 / total;
+    }
+
+    public static final String EXCELLENT = "Excellent!";
+    public static final String GOOD_JOB = "Good job!";
+    public static final String KEEP_PRACTISING = "Keep practising!";
+
+    // 80% and above: "Excellent!", 50-79%: "Good job!", below 50%: "Keep practising!"
+    public static String message(int percent) {
+        if (percent >= 80) {
+            return EXCELLENT;
+        }
+        if (percent >= 50) {
+            return GOOD_JOB;
+        }
+        return KEEP_PRACTISING;
+    }
+
+    // One review line per question, in the order the student saw them, using the ON-SCREEN letters.
+    // Right or wrong is decided with the ORIGINAL letters, the same way score() does it.
+    public static List<AnswerReview> review(List<ShuffledQuestion> questions, Map<Integer, Character> screenAnswers) {
+        Map<Integer, Character> original = toOriginalAnswers(questions, screenAnswers);
+        List<AnswerReview> reviews = new ArrayList<>();
+        for (int i = 0; i < questions.size(); i++) {
+            ShuffledQuestion q = questions.get(i);
+            char correctOriginal = q.getQuestion().getCorrectOption();
+            char correctScreen = q.screenLetter(correctOriginal);
+            Character chosenOriginal = original.get(q.getQuestionId());   // null if not answered
+            Character chosenScreen = chosenOriginal == null ? null : q.screenLetter(chosenOriginal);
+            reviews.add(new AnswerReview(
+                    i + 1,
+                    q.getQuestionText(),
+                    chosenScreen,
+                    chosenScreen == null ? null : q.getOptionText(chosenScreen - 'A'),
+                    correctScreen,
+                    q.getOptionText(correctScreen - 'A'),
+                    chosenOriginal != null && chosenOriginal == correctOriginal));
+        }
+        return reviews;
     }
 }

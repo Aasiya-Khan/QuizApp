@@ -12,6 +12,10 @@ answers go to MySQL on the teacher's Mac over a local network (e.g. a phone hots
   and the Start button switches on when a quiz opens. It uses the server's clock (MySQL `NOW()`), not the laptop's.
 - **Shuffled questions and options:** every attempt shows the questions, and each question's four options, in a
   random order. Marking still compares with the original correct option, so the shuffle never changes a score.
+- **Animated result screen:** a score bar fills up in about a second, with a message ("Excellent!" 80%+,
+  "Good job!" 50–79%, "Keep practising!" below 50%) and a review of every question: ✓/✗, the student's answer and the
+  correct answer, in colour and with symbols. Note: the correct answers are shown right after submitting, even if
+  the quiz is still open for other students.
 
 ## Teacher's Mac (server)
 
