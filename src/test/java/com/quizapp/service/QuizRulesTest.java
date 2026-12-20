@@ -75,6 +75,14 @@ class QuizRulesTest {
         assertEquals(CLOSES, QuizRules.deadline(QUIZ, start));            // 12:00, not 12:20
     }
 
+    @Test
+    void quizWithoutTimeLimitOnlyEndsAtClosingTime() {
+        Quiz noLimit = new Quiz(2, "Relaxed", "GK", OPENS, OPENS.plusYears(5), Quiz.NO_TIME_LIMIT);
+        assertFalse(noLimit.hasTimeLimit());
+        assertTrue(QUIZ.hasTimeLimit());
+        assertEquals(OPENS.plusYears(5), QuizRules.deadline(noLimit, OPENS));   // longer than 999999 minutes
+    }
+
     // ---- late submission: deadline + grace period ----
 
     @Test

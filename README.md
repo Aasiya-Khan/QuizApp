@@ -47,7 +47,7 @@ answers go to MySQL on the teacher's Mac over a local network (e.g. a phone hots
    ```
    One question per row; `correct` is A, B, C or D. Save as **CSV** into `docs/` (example: `docs/sample_test.csv`).
 2. Copy `sql/tests/import_template.sql` to e.g. `sql/tests/my_test.sql` and change every `CHANGE THIS`
-   value: title, topic, opens/closes (`YYYY-MM-DD HH:MM:SS`), duration, and the CSV path.
+   value: title, topic, opens/closes (`YYYY-MM-DD HH:MM:SS`), duration (minutes; `999999` = no time limit), and the CSV path.
 3. Once after each MySQL restart, allow file loading (as root, inside `mysql -u root -p`):
    ```sql
    SET GLOBAL local_infile = 1;

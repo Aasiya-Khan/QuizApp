@@ -38,6 +38,14 @@
 
     <build>
         <plugins>
+            <!-- Compiles the code. Version fixed because older Maven versions pick an old plugin
+                 that ignores maven.compiler.release (Java 17) above. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.13.0</version>
+            </plugin>
+
             <!-- Runs the JUnit 5 tests during "mvn test" -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

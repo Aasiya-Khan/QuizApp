@@ -101,7 +101,7 @@ class QuizListPanel extends JPanel {
                         model.addRow(new Object[]{
                                 q.getTitle(), q.getTopic(),
                                 q.getOpensAt().format(TIME), q.getClosesAt().format(TIME),
-                                q.getDurationMinutes(), QuizRules.statusText(q, clock.now())});
+                                q.hasTimeLimit() ? q.getDurationMinutes() : "No limit", QuizRules.statusText(q, clock.now())});
                     }
                     secondsSinceSync = 0;
                     ticker.start();

@@ -56,7 +56,11 @@ public final class QuizRules {
     }
 
     // Start time + duration, but never later than the quiz's closing time.
+    // No time limit: the closing time is the only deadline.
     public static LocalDateTime deadline(Quiz quiz, LocalDateTime startedAt) {
+        if (!quiz.hasTimeLimit()) {
+            return quiz.getClosesAt();
+        }
         LocalDateTime end = startedAt.plusMinutes(quiz.getDurationMinutes());
         return end.isBefore(quiz.getClosesAt()) ? end : quiz.getClosesAt();
     }

@@ -313,3 +313,14 @@
   - **Limit to know for the viva:** the result screen only appears right after submitting, so for most students the answers stay hidden; there is no "view my results later" screen yet. Also, the student app still loads `correct_option` from MySQL to mark the quiz on the laptop, so this hides answers on screen, but a student who took the app apart could still find them. Marking on the server would be the full fix.
   - `null` means "not sent": the Service doesn't hide the answer, it never puts it in the box.
 - **Learned:** The Service now checks the server clock when a quiz is submitted: if the quiz is still open for others, it leaves the correct answers out of the result and adds a note with the closing time instead. The student still sees their score, the message and which ones were right or wrong, just not what the right answers were.
+
+## S4-05 · Quizzes without a time limit (20 Dec)
+- **Did:** `duration_minutes = 999999` now means "no time limit". New `Quiz.NO_TIME_LIMIT` and `Quiz.hasTimeLimit()`; `QuizRules.deadline()` returns `closes_at` for such a quiz; the quiz list shows "No limit" and the question screen shows "No time limit". 1 new test in QuizRulesTest.
+- **Why:** practice quizzes should not rush the student.
+- **Layers:** Model knows what 999999 means, Service (`QuizRules`) decides the deadline, GUI only changes the text. The DAO and the schema are unchanged.
+- **Notes:**
+  - **The quiz still has a closing time.** `closes_at` is NOT NULL, so that is the only deadline. In the last hour before it, the normal countdown appears, so the auto-submit is not a surprise.
+  - **Why not 0?** An older copy of the app would calculate "start + 0 minutes" and say "Your time for this quiz is up". With 999999 an old copy still works; it just shows a very long countdown.
+  - **A special value like this is called a "sentinel".** It is written once, in `Quiz`, so no other class repeats the number.
+  - **pom.xml:** fixed `maven-compiler-plugin` to 3.13.0. IntelliJ's built-in Maven 3.6.3 otherwise picks 3.1, which ignores `maven.compiler.release` and fails with "Source option 5 is no longer supported".
+- **Learned:** (write in my own words)

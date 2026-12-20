@@ -138,6 +138,12 @@ class QuestionPanel extends JPanel {
             finish(true);
             return;
         }
+        // No time limit: no countdown, until the last hour before the quiz itself closes.
+        if (!session.getQuiz().hasTimeLimit() && secondsLeft >= 3600) {
+            timerLabel.setText("No time limit");
+            timerLabel.setForeground(null);
+            return;
+        }
         timerLabel.setText(String.format("Time left %02d:%02d", secondsLeft / 60, secondsLeft % 60));
         timerLabel.setForeground(secondsLeft < 60 ? Color.RED : null);   // red in the last minute
     }
