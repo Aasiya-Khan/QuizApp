@@ -410,3 +410,20 @@
 - **Why:** "the student app holds no database password" is a requirement (FR-28), so it needs proof, not just a promise.
 - **Notes:** `jndi.properties` in the jar comes from Jetty (web server settings, no secrets). The jar still contains the DAO and MySQL driver classes (the same jar is also the server), but without the password they can't log in to MySQL; and the `student` MySQL account is no longer needed by v2.
 - **Learned:** I checked the finished app file to make sure the database password is not hidden anywhere inside it. Students now only need the app and the teacher's IP; the server is the only one that can open the database.
+
+## S7-01 · Built-in H2 database: no MySQL needed (db.type = h2 | mysql) (21 Dec)
+- **Did:**
+  - `pom.xml`: H2 2.6.260 (a whole database engine inside one jar).
+  - New `util/AppPaths`: the app's own folder `~/QuizApp` (tests use a temp folder via `quizapp.home`).
+  - New `util/H2Schema`: the same 4 tables as `sql/schema.sql`, but `CREATE TABLE IF NOT EXISTS` and no `DROP`, so it can run at every start.
+  - `util/DBConnection`: reads `db.type` (default **h2**). H2 → `jdbc:h2:file:~/QuizApp/data/quizapp;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1`, and on the first connection of a run it creates the tables. MySQL → exactly as before. A missing `db.properties` is now fine (= H2). `describe()` for the host screen (never the password). `useSettings()` for tests.
+  - My own `src/main/resources/db.properties` (git-ignored) got the line `db.type=mysql`, so IntelliJ keeps using `quizapp_v2`. Checked: `TimeDAO.now()` and the quiz list still come from MySQL.
+  - New `H2SchemaTest` (4 tests): the file and 4 tables appear; running the schema again keeps data; CHECK and FOREIGN KEY work; the whole student flow (login, list, start, submit, "already attempted") with the **real DAOs** on H2. 77 pass.
+- **Why:** a teacher without MySQL must be able to install one file and host a class (FR-29).
+- **Notes:**
+  - **Embedded database = a fridge built into the kitchen** instead of a separate storeroom (MySQL server). No install, no password, but only this app on this computer can open it.
+  - The DAOs did not change at all: `MODE=MySQL` makes H2 understand `AUTO_INCREMENT`, `NOW()` and `DATETIME`. This is why the DAO layer is the only one that knows SQL.
+  - `DB_CLOSE_DELAY=-1`: without it H2 closes the file whenever the last connection closes and reopens it for the next query (slow with a class of students).
+  - H2 locks the file: two copies of the app can't host from the same database at the same time.
+  - `INTERVAL '1' HOUR` (with quotes) works in both H2 and MySQL; `INTERVAL 1 HOUR` only in MySQL (only seed/test SQL used it).
+- **Learned:** The app now has its own small database inside it, saved as one file in a QuizApp folder in my home folder. If no MySQL is set up, it uses that file and makes the tables by itself the first time.
