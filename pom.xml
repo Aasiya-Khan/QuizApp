@@ -27,6 +27,27 @@
             <version>3.8</version>
         </dependency>
 
+        <!-- v2: small web server for the HTTP API (S5) -->
+        <dependency>
+            <groupId>io.javalin</groupId>
+            <artifactId>javalin</artifactId>
+            <version>7.3.0</version>
+        </dependency>
+
+        <!-- v2: turns Java objects into JSON and back (Javalin uses it automatically) -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>2.23.1</version>
+        </dependency>
+
+        <!-- v2: prints the web server's log lines (otherwise SLF4J warns "no logger found") -->
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-simple</artifactId>
+            <version>2.0.17</version>
+        </dependency>
+
         <!-- Unit testing (only used by tests) -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>

@@ -331,3 +331,13 @@
 - **Did:** every SQL file (schema, seed, results, lan_setup, tests/*) and db.properties(.example) now use `quizapp_v2`. Created it with schema.sql + seed.sql (4 quizzes, 15 questions, 70 students). Row counts of the v1 database `quizapp` were the same before and after (12 / 80 / 70 / 17, plus a checksum of attempts). `mvn -q test`: 49 tests pass.
 - **Why:** v2 will change the tables a lot; v1.1 and its real results in `quizapp` must stay safe.
 - **Learned:** Two databases on one MySQL server are like two separate cupboards. Changing `USE quizapp` to `USE quizapp_v2` makes every script open the new cupboard, so `DROP TABLE` in schema.sql can never empty the old one.
+
+## S5-01 · Javalin web server with /api/health (21 Dec)
+- **Did:** pom.xml: Javalin 7.3.0 (web server), Jackson 2.23.1 (JSON), slf4j-simple (server log). New `api/ApiServerMain` with its own `main`: starts Javalin on port 8080 on all network interfaces (`0.0.0.0`) and prints the LAN URLs. `GET /api/health` → `{"status":"ok"}`. Tested with curl on `localhost` and on the Mac's LAN IP.
+- **Why:** v2 moves the database behind a server, so other devices talk HTTP to the teacher's Mac instead of MySQL. A health check is the simplest way to prove "the server is up and I can reach it".
+- **Notes:**
+  - **localhost vs 0.0.0.0:** `localhost` only accepts requests from this Mac. `0.0.0.0` means "every network card", so a phone on the hotspot can connect too.
+  - **Route:** `config.routes.get("/api/health", ctx -> ...)` = "when a GET request for this path arrives, run this code". `ctx` (context) holds the request and the response.
+  - `ctx.json(Map.of("status","ok"))`: Jackson turns the Java map into the text `{"status":"ok"}`.
+  - Javalin 7 needs Java 17 (it runs on Jetty 12), the same version this project already uses.
+- **Learned:** The API server is a new front door to the same kitchen: it listens on port 8080 and answers web requests with JSON. Listening on 0.0.0.0 lets other devices on the hotspot reach it, not just this Mac.
