@@ -512,3 +512,22 @@
   - `attempts.compute(...)`: replaces the remembered attempt but copies its saved answers, in one step that is safe when requests arrive at the same time.
   - Saved answers live in server memory like the S6 tokens: lost if the host stops (then the S6 rule applies).
 - **Learned:** The phone sends my answers to the server every time I tap one, but only while there is time left. If my phone was locked when the time ran out, the server marks the answers it already had, so I lose nothing but also get no extra time.
+
+## S10-02 · The phone page at `/`: login → test list → test with countdown → result (21 Dec)
+- **Did:**
+  - New `src/main/resources/web/`: `index.html` (4 screens in one page), `style.css` (mobile first), `app.js` (plain JavaScript, `fetch`, no framework). `ApiServerMain` serves the folder from inside the jar at `/` (`config.staticFiles`, `Cache-Control: no-cache`, `nosniff`); the API keeps working next to it.
+  - **Login:** student ID → token, kept in `localStorage`.
+  - **List:** each test with a countdown that ticks every second ("Opens in 02:44", "Open · closes in 1:59:44", "Closed", "Done ✓"); Start only when open; the list reloads from the server when a test opens or closes, and every 30 s.
+  - **Test:** a sticky timer ("01:59 left", red in the last minute), "2 / 10 answered", "Saved ✓"; big A–D buttons (54 px high); every tap is saved to the server (S10-01), retried every 3 s if the network drops; auto-submit at 0:00; a confirm if questions are unanswered.
+  - **Restore:** a reload, a locked phone or a new login continues the same attempt (Start again → same order, same deadline, `savedAnswers`); a reload on the result screen shows the result again; if the first Submit got through but the answer was lost, a second one gets 409 and the page fetches the result instead.
+  - `PhoneApiTest` +2: the page, `app.js` and `style.css` are served (HTML with a viewport tag), unknown paths are still 404, and `app.js` never writes text as HTML. 105 pass.
+  - **Real browser test** (headless Chrome at iPhone size 390 × 844, driven over the DevTools protocol, two "phones", server on the LAN IP): 21 checks passed, e.g. unknown ID → message; countdowns tick; tap targets ≥ 48 px; no sideways scrolling; reload after deleting the phone's own copy → the 2 answers come back **from the server**, same order, time left only reduced by the elapsed seconds; result after reload; "Done ✓"; a student named `<b>Omar</b>` is shown as text. "Locked phone": answers 2, timer stopped until 40 s after the deadline, taps a 3rd, unlocks → auto-submit marks only the 2 saved in time.
+  - Fixed what the screenshots showed: a Start button on a test that hadn't opened (`display: block` beat the `hidden` attribute → `[hidden] { display: none !important }`), and an old error message staying after login. Added a message after a late auto-submit.
+- **Why:** FR-41, FR-42, FR-43: a student with only a phone and a browser takes the test, and a reload or lock loses nothing and gains no time.
+- **Notes:**
+  - **Responsive / mobile first:** the CSS is written for a small phone; a `@media (min-width: 700px)` rule only adds space on bigger screens. `<meta name="viewport">` stops the phone from pretending to be a desktop.
+  - **localStorage** = a small notebook the browser keeps per website, even after a reload. The page keeps the token and the attempt there; the **server** keeps the answers and the deadline, which are the truth.
+  - **Client vs server time:** the page computes `server time − phone time` once and counts with it. The deadline is always the server's; a phone with a wrong clock only sees a wrong countdown, it can't get more time.
+  - `Date.now()` keeps running while the phone is locked (JavaScript timers don't), so on unlock (`visibilitychange`) the page checks the time at once.
+  - `textContent` instead of HTML: text from the server is never turned into HTML, so a question containing `<script>` can't run (XSS).
+- **Learned:** Students can now open the server's address in their phone's browser and take the test there. The page remembers who is logged in, and the server remembers the answers and the time, so reloading or locking the phone loses nothing.

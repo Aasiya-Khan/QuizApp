@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<!-- S10: the student page for phones (and any browser). Four screens in one page; app.js shows one at a time:
+     login -> test list -> test -> result. It only talks to the same server's /api, never to the database. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- width=device-width: use the phone's real width instead of pretending to be a desktop screen -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1f4e79">
+  <title>QuizApp</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="bar">
+    <span class="brand">QuizApp</span>
+    <span id="who" class="who"></span>
+    <button id="logout" class="link" hidden>Log out</button>
+  </header>
+
+  <main>
+    <!-- Screen 1: login -->
+    <section id="login-screen" hidden>
+      <h1>Student login</h1>
+      <form id="login-form">
+        <label for="student-id">Student ID</label>
+        <input id="student-id" autocomplete="username" autocapitalize="characters" autocorrect="off"
+               spellcheck="false" required>
+        <button type="submit" class="primary">Log in</button>
+      </form>
+    </section>
+
+    <!-- Screen 2: test list with live countdowns -->
+    <section id="list-screen" hidden>
+      <h1>Your tests</h1>
+      <ul id="quiz-list" class="cards"></ul>
+      <p id="list-empty" class="muted" hidden>No tests yet. Ask your teacher.</p>
+    </section>
+
+    <!-- Screen 3: the test. The timer bar stays at the top while scrolling. -->
+    <section id="test-screen" hidden>
+      <div class="timer-bar">
+        <span id="timer" class="timer" role="timer" aria-live="off">--:--</span>
+        <span id="progress" class="muted"></span>
+        <span id="save-state" class="save-state" aria-live="polite"></span>
+      </div>
+      <h1 id="test-title"></h1>
+      <ol id="questions" class="questions"></ol>
+      <button id="submit" class="primary">Submit answers</button>
+    </section>
+
+    <!-- Screen 4: result with review -->
+    <section id="result-screen" hidden>
+      <h1 id="result-title">Your result</h1>
+      <p id="score" class="score"></p>
+      <div class="meter" aria-hidden="true"><div id="meter-fill"></div></div>
+      <p id="result-message" class="message"></p>
+      <p id="answers-note" class="muted"></p>
+      <ol id="review" class="review"></ol>
+      <button id="back-to-list" class="primary">Back to my tests</button>
+    </section>
+
+    <p id="notice" class="notice" role="alert" hidden></p>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

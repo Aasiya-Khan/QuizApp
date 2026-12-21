@@ -9,6 +9,7 @@ import com.quizapp.service.QuizService;
 import com.quizapp.service.StudentSessions;
 import io.javalin.Javalin;
 import io.javalin.http.Context;
+import io.javalin.http.staticfiles.Location;
 
 import java.net.Inet4Address;
 import java.net.InetAddress;
@@ -41,6 +42,15 @@ public class ApiServerMain {
     public static Javalin createApp(QuizService service, StudentSessions sessions) {
         return Javalin.create(config -> {
             config.startup.showJavalinBanner = false;   // keep the server window (and test output) short
+
+            // S10: the phone page. http://<ip>:8080/ serves src/main/resources/web/index.html (+ style.css, app.js)
+            // from inside the jar. no-cache: a phone always checks for a newer version instead of using an old copy.
+            config.staticFiles.add(files -> {
+                files.hostedPath = "/";
+                files.directory = "/web";
+                files.location = Location.CLASSPATH;
+                files.headers = Map.of("Cache-Control", "no-cache", "X-Content-Type-Options", "nosniff");
+            });
             config.routes.get("/api/health", ctx -> ctx.json(Map.of("status", "ok")));
             config.routes.get("/api/time", ctx -> ctx.json(new Dtos.TimeDto(Dtos.time(service.serverClock().now()))));
 

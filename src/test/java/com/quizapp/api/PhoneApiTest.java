@@ -66,6 +66,36 @@ class PhoneApiTest {
                 "{\"answers\":{\"11\":\"E\"}}").status());
     }
 
+    @Test
+    void thePhonePageIsServedAtTheRoot() throws Exception {
+        HttpResponse<String> page = get("/");
+        assertEquals(200, page.statusCode());
+        assertTrue(page.headers().firstValue("Content-Type").orElse("").startsWith("text/html"));
+        assertTrue(page.body().contains("name=\"viewport\""), "made for phone screens");
+        assertTrue(page.body().contains("Student login"));
+
+        HttpResponse<String> script = get("/app.js");
+        assertEquals(200, script.statusCode());
+        assertTrue(script.headers().firstValue("Content-Type").orElse("").contains("javascript"));
+        assertTrue(script.body().contains("/api/attempts/"));
+        assertEquals(200, get("/style.css").statusCode());
+
+        assertEquals(404, get("/nothing-here").statusCode());
+        assertEquals(200, get("/api/health").statusCode(), "the API still works next to the page");
+    }
+
+    @Test
+    void thePageNeverPutsServerTextIntoHtml() throws Exception {
+        // Questions and names are shown with textContent, so "<script>" in a question stays plain text.
+        String js = get("/app.js").body();
+        assertTrue(!java.util.regex.Pattern.compile("\\.innerHTML\\s*\\+?=|insertAdjacentHTML|document\\.write")
+                .matcher(js).find(), "app.js must not turn text into HTML");
+    }
+
+    private HttpResponse<String> get(String path) throws Exception {
+        return http.send(HttpRequest.newBuilder(URI.create(base + path)).build(), HttpResponse.BodyHandlers.ofString());
+    }
+
     record Reply(int status, JsonNode body) { }
 
     Reply send(String method, String path, String token, String json) throws Exception {
