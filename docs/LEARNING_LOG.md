@@ -443,3 +443,21 @@
   - `MessageDigest.isEqual` takes the same time whether the first byte or the last byte differs, so the timing of the answer gives nothing away.
   - It's a file, not a table, so it works the same with H2 and MySQL and is never inside the installer.
 - **Learned:** The app never saves the teacher's real password. It saves a scrambled version made with a random salt, and to check a password it scrambles the typed one the same way and compares.
+
+## S7-03 · CSV import of the class list and of tests: checked first, saved in one transaction (21 Dec)
+- **Did:**
+  - New `util/CsvParser`: splits CSV text into rows of cells with their line numbers. Handles `"quoted, text"`, `""` inside quotes, line breaks inside quotes, `\n` / `\r\n`, and Excel's invisible BOM.
+  - New `service/ImportService` (the rules):
+    - Class list `student_id,name`: 2 columns; ID 1–20 characters, no spaces, not twice in the file (case ignored); name 1–100.
+    - Test: title (1–100), topic (≤ 50, optional), opens / closes typed as `2026-12-22 09:00` (closes after opens), duration 1–999999 minutes (999999 = no limit); questions CSV in the existing format `question,option_a,option_b,option_c,option_d,correct`: 6 columns, text ≤ 500, options ≤ 200, none empty, correct A–D (`b` is fine, becomes `B`).
+    - **All** problems are collected with line numbers ("Line 4: option_b is empty.", at most 10 shown); nothing is saved if there is even one.
+    - `readFile()`: UTF-8, or Windows-1252 if the bytes aren't UTF-8 (Excel on Windows).
+  - `StudentDAO.saveAll()` (UPDATE the name if the ID exists, else INSERT) and `count()`; `QuizDAO.insertWithQuestions()` (quiz + all questions with `addBatch`). Both in **one transaction**: `setAutoCommit(false)` … `commit()`, and `rollback()` on any error.
+  - New `ImportServiceTest` (10 tests): parser, `docs/sample_test.csv` and `docs/oop_quiz.csv` are valid, every bad row reported, header/empty/too long, class list rules, test details, a Windows-1252 file, and on H2: a valid test is saved; a failing 2nd question also removes the quiz row; a failing 2nd student also removes the 1st. 94 pass.
+- **Why:** FR-32. The teacher no longer needs `sql/tests/import_template.sql` and `LOAD DATA` (which silently skipped bad rows with only a warning).
+- **Notes:**
+  - **Transaction = a shopping basket:** you put rows in, and only at the till (`commit`) are they bought. If anything goes wrong, you put the whole basket back (`rollback`). Nobody ever sees half a test.
+  - Two safety nets: the Service checks the rows first (friendly messages); the database's own rules (CHECK, VARCHAR length, PRIMARY KEY) are the second net, and the transaction makes sure a failure there also saves nothing. The tests prove the second net by sending bad rows straight to the DAO.
+  - `RETURN_GENERATED_KEYS`: asks the database for the new `quiz_id`, needed for each question's `quiz_id` (same idea as `LAST_INSERT_ID()` in the old SQL script).
+  - `addBatch()` / `executeBatch()`: sends all questions together instead of one round trip each.
+- **Learned:** Before saving anything, the app checks every line of the CSV file and lists all the mistakes with line numbers. If the file is fine, it saves everything in one go, and if anything goes wrong while saving, nothing is saved at all.
