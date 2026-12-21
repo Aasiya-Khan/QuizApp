@@ -174,9 +174,30 @@ public class QuizService {
     // answers maps question_id -> the letter the student clicked ON SCREEN (A-D after shuffling).
     // They are turned back into original letters first, so scoring is never fooled by the shuffle.
     public QuizResult submit(QuizSession session, Map<Integer, Character> answers) throws QuizException {
+        return mark(session, answers, true);
+    }
+
+    // v2 (S10): marks answers that were SAVED ON THE SERVER before the deadline (phone autosave), even if the final
+    // Submit arrives late, e.g. because the phone was locked when the time ran out. No extra time is gained:
+    // nothing typed after the deadline was ever accepted (see acceptsAnswers).
+    public QuizResult submitSaved(QuizSession session, Map<Integer, Character> savedAnswers) throws QuizException {
+        return mark(session, savedAnswers, false);
+    }
+
+    // v2 (S10): true while the server still takes answers for this attempt (deadline + the 30-second grace period).
+    public boolean acceptsAnswers(QuizSession session) throws QuizException {
+        try {
+            return !QuizRules.isLate(session.getDeadline(), timeDAO.now());
+        } catch (SQLException e) {
+            throw databaseError(e);
+        }
+    }
+
+    private QuizResult mark(QuizSession session, Map<Integer, Character> answers, boolean refuseIfLate)
+            throws QuizException {
         try {
             LocalDateTime now = timeDAO.now();   // server time: decides "late" and "answers visible"
-            if (QuizRules.isLate(session.getDeadline(), now)) {
+            if (refuseIfLate && QuizRules.isLate(session.getDeadline(), now)) {
                 throw new QuizException(QuizException.Kind.CONFLICT, "Time was up at " + session.getDeadline().format(TIME_FORMAT)
                         + ". Your answers were not accepted.");
             }

@@ -498,3 +498,17 @@
 - **Why:** the sprint-end checklist: documentation and statuses match what was built.
 - **Notes:** the GitHub push of S7-05 was refused because my GitHub token has no `workflow` permission (GitHub protects workflow files, because a workflow can run code with the repository's token). The tag `v2.0-beta1` is pushed only after the branch build on GitHub has passed, because tags are never moved.
 - **Learned:** At the end of the sprint I updated the README and the roadmap so they describe the new hosting feature. GitHub needs a special permission before it accepts files that tell its robots what to do.
+
+## S10-01 · Answers saved on the server after every tap; a late Submit marks what was saved in time (21 Dec)
+- **Did:**
+  - New `PUT /api/attempts/{id}/answers` `{"answers":{"12":"B"}}` → `{"saved":1}`: the phone sends **all** its answers so far after every tap. `StudentSessions.saveAnswers()`: own attempt (403), letters A–D for this quiz (400), not submitted (409), and **refused once the time is up** (409, `QuizService.acceptsAnswers()` = deadline + the 30 s grace, server clock).
+  - `StudentSessions.start()` (= Start again after a reload) keeps the saved answers; the start JSON now has `savedAnswers`, so the page shows them again. The order and the deadline were already the same on resume (S4 seed = attempt ID, S6 original start time).
+  - Submit after the deadline: if answers were saved in time, `QuizService.submitSaved()` marks **those** (not the late request's answers). If nothing was saved (the desktop app never saves), the v1 rule stays: "Time was up … not accepted". `QuizService.submit()` and `submitSaved()` share one private `mark()`.
+  - New `AutosaveTest` (7) and `PhoneApiTest` (2, real HTTP like the browser's `fetch`). 103 pass.
+- **Why:** FR-42. A locked phone stops running the page's JavaScript, so its automatic Submit can only arrive after the deadline. Without autosave, every answer would be lost; with "accept anything late" the student would get extra time.
+- **Notes:**
+  - **Idempotent = pressing a lift button twice:** the result is the same as pressing it once. The page sends the *whole* answer list, not "add this one answer", so a request repeated after a network hiccup can't do harm.
+  - **The server's deadline is the truth:** the server decides whether an answer is still accepted, with its own clock. A phone whose clock is wrong, or that was asleep, can't gain time.
+  - `attempts.compute(...)`: replaces the remembered attempt but copies its saved answers, in one step that is safe when requests arrive at the same time.
+  - Saved answers live in server memory like the S6 tokens: lost if the host stops (then the S6 rule applies).
+- **Learned:** The phone sends my answers to the server every time I tap one, but only while there is time left. If my phone was locked when the time ran out, the server marks the answers it already had, so I lose nothing but also get no extra time.

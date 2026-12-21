@@ -10,6 +10,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 // The JSON "envelopes" of the student API (S6). The server fills them; the desktop ApiClient reads
 // the same classes back, so both sides always agree on the field names.
@@ -48,16 +49,23 @@ public final class Dtos {
     }
 
     // POST /api/quizzes/{id}/start  ->  the attempt, the server deadline and the shuffled questions.
+    // savedAnswers (S10): answers already saved for this attempt, so a reloaded phone page shows them again.
     public record StartResponse(int attemptId, QuizDto quiz, String deadline, String serverNow,
-                                List<QuestionDto> questions) {
-        static StartResponse from(QuizSession s, QuizDto quiz) {
+                                List<QuestionDto> questions, Map<Integer, String> savedAnswers) {
+        static StartResponse from(QuizSession s, QuizDto quiz, Map<Integer, Character> saved) {
             List<QuestionDto> questions = new ArrayList<>();
             for (ShuffledQuestion q : s.getQuestions()) {
                 questions.add(QuestionDto.from(q));
             }
-            return new StartResponse(s.getAttemptId(), quiz, time(s.getDeadline()), time(s.getServerNow()), questions);
+            Map<Integer, String> savedLetters = new TreeMap<>();
+            saved.forEach((id, letter) -> savedLetters.put(id, String.valueOf(letter)));
+            return new StartResponse(s.getAttemptId(), quiz, time(s.getDeadline()), time(s.getServerNow()), questions,
+                    savedLetters);
         }
     }
+
+    // PUT /api/attempts/{id}/answers  {"answers":{...}}  ->  {"saved":3}  (S10 autosave)
+    public record SavedDto(int saved) { }
 
     // POST /api/attempts/{id}/submit  {"answers":{"12":"B","15":"D"}}  (question id -> letter ON SCREEN)
     public record SubmitRequest(Map<Integer, String> answers) { }

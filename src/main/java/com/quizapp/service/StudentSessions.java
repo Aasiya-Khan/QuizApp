@@ -23,14 +23,17 @@ import java.util.concurrent.ConcurrentHashMap;
 public class StudentSessions {
 
     // One attempt as the server remembers it. answers stays null until it is submitted.
+    // saved (S10): the answers so far, saved by the phone page after every tap, only while time is left.
     private static final class AttemptState {
         final String studentId;
         final QuizSession session;
         volatile Map<Integer, Character> answers;
+        volatile Map<Integer, Character> saved;
 
-        AttemptState(String studentId, QuizSession session) {
+        AttemptState(String studentId, QuizSession session, Map<Integer, Character> saved) {
             this.studentId = studentId;
             this.session = session;
+            this.saved = saved;
         }
     }
 
@@ -71,10 +74,34 @@ public class StudentSessions {
 
     // All the v1 rules are checked by QuizService.startQuiz (open window, one attempt, server clock,
     // resume with the original deadline). We only remember the session, including its shuffled order.
+    // S10: pressing Start again (a reload on a phone) keeps the answers already saved for this attempt.
     public QuizSession start(Student student, int quizId) throws QuizException {
         QuizSession session = quizService.startQuiz(student, quizId);
-        attempts.put(session.getAttemptId(), new AttemptState(student.getStudentId(), session));
+        attempts.compute(session.getAttemptId(), (id, old) -> new AttemptState(student.getStudentId(), session,
+                old == null ? Map.of() : old.saved));
         return session;
+    }
+
+    // S10: the answers saved so far (question_id -> letter ON SCREEN), so a reloaded page can show them again.
+    public Map<Integer, Character> savedAnswers(Student student, int attemptId) throws QuizException {
+        return ownAttempt(student, attemptId).saved;
+    }
+
+    // S10 autosave: the phone sends ALL its answers so far after every tap. Sending the same thing twice changes
+    // nothing (idempotent), so a retry after a network hiccup is safe. Refused once the time is up (no extra time).
+    public int saveAnswers(Student student, int attemptId, Map<Integer, Character> answers) throws QuizException {
+        AttemptState state = ownAttempt(student, attemptId);
+        Map<Integer, Character> checked = checkAnswers(state.session, answers);
+        synchronized (state) {
+            if (state.answers != null) {
+                throw new QuizException(QuizException.Kind.CONFLICT, "This quiz was already submitted.");
+            }
+            if (!quizService.acceptsAnswers(state.session)) {
+                throw new QuizException(QuizException.Kind.CONFLICT, "Time is up: this answer was not saved.");
+            }
+            state.saved = Map.copyOf(checked);
+            return checked.size();
+        }
     }
 
     // answers: question_id -> letter clicked ON SCREEN. Marking happens here on the server.
@@ -84,6 +111,13 @@ public class StudentSessions {
         synchronized (state) {   // two clicks on Submit at the same moment: only one gets through
             if (state.answers != null) {
                 throw new QuizException(QuizException.Kind.CONFLICT, "This quiz was already submitted.");
+            }
+            // S10: too late (e.g. the phone was locked when time ran out)? Then mark the answers that were saved
+            // in time instead of refusing everything. With nothing saved (desktop app) the v1 rule stays: refused.
+            if (!state.saved.isEmpty() && !quizService.acceptsAnswers(state.session)) {
+                QuizResult result = quizService.submitSaved(state.session, state.saved);
+                state.answers = state.saved;
+                return result;
             }
             QuizResult result = quizService.submit(state.session, checked);
             state.answers = checked;

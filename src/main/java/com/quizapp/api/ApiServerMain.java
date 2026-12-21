@@ -59,7 +59,12 @@ public class ApiServerMain {
                 Student s = student(ctx, sessions);
                 QuizSession session = sessions.start(s, intParam(ctx, "id"));
                 QuizDto quiz = QuizDto.from(session.getQuiz(), QuizStatus.OPEN, false);   // it just started, so it's open
-                ctx.json(Dtos.StartResponse.from(session, quiz));
+                ctx.json(Dtos.StartResponse.from(session, quiz, sessions.savedAnswers(s, session.getAttemptId())));
+            });
+            config.routes.put("/api/attempts/{id}/answers", ctx -> {
+                Student s = student(ctx, sessions);
+                Dtos.SubmitRequest body = body(ctx, Dtos.SubmitRequest.class);
+                ctx.json(new Dtos.SavedDto(sessions.saveAnswers(s, intParam(ctx, "id"), letters(body.answers()))));
             });
             config.routes.post("/api/attempts/{id}/submit", ctx -> {
                 Student s = student(ctx, sessions);
