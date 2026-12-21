@@ -369,3 +369,12 @@
 - **Why:** the end of every sprint is a fixed point you can go back to and show.
 - **Notes:** the jar grew from about 5.5 MB to 15 MB because Javalin brings the Jetty web server with it.
 - **Learned:** At the end of a sprint we write down how to use the new feature, tick the finished requirements, and put a tag on the commit so this exact version can always be found again.
+
+## S6-01 · Error kinds: the Service says what went wrong, the API picks the HTTP code (21 Dec)
+- **Did:** `QuizException` got a `Kind` (INVALID, NOT_LOGGED_IN, NOT_ALLOWED, NOT_FOUND, CONFLICT, DATABASE). Every `throw` in `QuizService` now names its kind (e.g. "You have already submitted this quiz." = CONFLICT, "This quiz opens at …" = NOT_ALLOWED). `ApiErrors.statusFor()` turns the kind into 400 / 401 / 403 / 404 / 409 / 503. Messages are unchanged, so the desktop app shows exactly the same text. 1 new test; 57 pass.
+- **Why:** S6 needs clear codes (401 not logged in, 403 not allowed, 404 not found, 409 already attempted / closed) so a client can react correctly, not only show text.
+- **Notes:**
+  - **Separation of layers:** the Service must not know about HTTP (it could be used by a desktop app, a test or a web server). It only says *what kind* of problem; the API layer translates that into HTTP numbers.
+  - An `enum` is a fixed list of named values; `switch (e.getKind())` picks a code for each.
+  - The old 2-argument constructor (message + SQLException) is only used for database errors, so it sets DATABASE.
+- **Learned:** Each problem the Service reports now carries a label such as "not found" or "conflict". The API reads the label and sends the matching number, like 404 or 409, while the message stays the same.

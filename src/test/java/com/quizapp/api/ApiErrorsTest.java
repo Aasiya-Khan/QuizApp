@@ -23,6 +23,14 @@ class ApiErrorsTest {
     }
 
     @Test
+    void eachKindGetsItsStatusCode() {
+        assertEquals(401, ApiErrors.statusFor(new QuizException(QuizException.Kind.NOT_LOGGED_IN, "x")));
+        assertEquals(403, ApiErrors.statusFor(new QuizException(QuizException.Kind.NOT_ALLOWED, "x")));
+        assertEquals(404, ApiErrors.statusFor(new QuizException(QuizException.Kind.NOT_FOUND, "x")));
+        assertEquals(409, ApiErrors.statusFor(new QuizException(QuizException.Kind.CONFLICT, "x")));
+    }
+
+    @Test
     void errorJsonHasOnlyTheMessage() throws Exception {
         String json = new ObjectMapper().writeValueAsString(new ApiErrors.ErrorDto("This quiz has closed."));
         assertEquals("{\"error\":\"This quiz has closed.\"}", json);

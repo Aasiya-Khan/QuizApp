@@ -2,8 +2,7 @@ package com.quizapp.api;
 
 import com.quizapp.service.QuizException;
 import io.javalin.config.JavalinConfig;
-
-import java.sql.SQLException;
+import io.javalin.http.HttpStatus;
 
 // Turns every problem into a short JSON answer like {"error":"..."} with a fitting HTTP status code,
 // instead of a stack trace. The details stay in the server window, where the teacher can read them.
@@ -12,10 +11,8 @@ final class ApiErrors {
     // The JSON body of every error answer.
     record ErrorDto(String error) { }
 
-    static final int BAD_REQUEST = 400;           // the request can't be done (a rule says no)
     static final int NOT_FOUND = 404;             // no such URL
     static final int SERVER_ERROR = 500;          // a bug or something unexpected on the server
-    static final int SERVICE_UNAVAILABLE = 503;   // the server is running, but the database isn't reachable
 
     private ApiErrors() { }
 
@@ -36,8 +33,15 @@ final class ApiErrors {
                 ctx.json(new ErrorDto("Not found: " + ctx.method() + " " + ctx.path())));
     }
 
-    // Database problems (the Service wraps an SQLException) -> 503; a broken rule -> 400.
+    // The Service says what kind of problem it is; here we translate that into an HTTP status code.
     static int statusFor(QuizException e) {
-        return e.getCause() instanceof SQLException ? SERVICE_UNAVAILABLE : BAD_REQUEST;
+        switch (e.getKind()) {
+            case NOT_LOGGED_IN: return HttpStatus.UNAUTHORIZED.getCode();         // 401
+            case NOT_ALLOWED:   return HttpStatus.FORBIDDEN.getCode();            // 403
+            case NOT_FOUND:     return HttpStatus.NOT_FOUND.getCode();            // 404
+            case CONFLICT:      return HttpStatus.CONFLICT.getCode();             // 409
+            case DATABASE:      return HttpStatus.SERVICE_UNAVAILABLE.getCode();  // 503
+            default:            return HttpStatus.BAD_REQUEST.getCode();          // 400
+        }
     }
 }

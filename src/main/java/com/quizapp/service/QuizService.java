@@ -71,7 +71,7 @@ public class QuizService {
         try {
             Student student = studentDAO.findById(id);
             if (student == null) {
-                throw new QuizException("Student ID not found: " + id);
+                throw new QuizException(QuizException.Kind.NOT_LOGGED_IN, "Student ID not found: " + id);
             }
             return student;
         } catch (SQLException e) {
@@ -118,21 +118,21 @@ public class QuizService {
         try {
             Quiz quiz = quizDAO.findById(quizId);
             if (quiz == null) {
-                throw new QuizException("Quiz not found.");
+                throw new QuizException(QuizException.Kind.NOT_FOUND, "Quiz not found.");
             }
 
             LocalDateTime now = timeDAO.now();
             QuizStatus status = QuizRules.status(quiz, now);
             if (status == QuizStatus.NOT_OPEN_YET) {
-                throw new QuizException("This quiz opens at " + quiz.getOpensAt().format(TIME_FORMAT) + ".");
+                throw new QuizException(QuizException.Kind.NOT_ALLOWED, "This quiz opens at " + quiz.getOpensAt().format(TIME_FORMAT) + ".");
             }
             if (status == QuizStatus.CLOSED) {
-                throw new QuizException("This quiz has closed.");
+                throw new QuizException(QuizException.Kind.CONFLICT, "This quiz has closed.");
             }
 
             List<Question> questions = questionDAO.findByQuizId(quizId);
             if (questions.isEmpty()) {
-                throw new QuizException("This quiz has no questions yet.");
+                throw new QuizException(QuizException.Kind.CONFLICT, "This quiz has no questions yet.");
             }
 
             Attempt existing = attemptDAO.findByQuizAndStudent(quizId, student.getStudentId());
@@ -143,11 +143,11 @@ public class QuizService {
                 try {
                     attemptId = attemptDAO.start(quizId, student.getStudentId());
                 } catch (SQLIntegrityConstraintViolationException duplicate) {
-                    throw new QuizException("You have already attempted this quiz.");
+                    throw new QuizException(QuizException.Kind.CONFLICT, "You have already attempted this quiz.");
                 }
                 startedAt = now;
             } else if (existing.isSubmitted()) {
-                throw new QuizException("You have already submitted this quiz.");
+                throw new QuizException(QuizException.Kind.CONFLICT, "You have already submitted this quiz.");
             } else {
                 // Started but not submitted (e.g. the laptop crashed): resume the same attempt.
                 // The clock keeps running from the original start time, so no extra time is gained.
@@ -157,7 +157,7 @@ public class QuizService {
 
             LocalDateTime deadline = QuizRules.deadline(quiz, startedAt);
             if (!now.isBefore(deadline)) {
-                throw new QuizException("Your time for this quiz is up.");
+                throw new QuizException(QuizException.Kind.CONFLICT, "Your time for this quiz is up.");
             }
             // Each attempt gets its own random order. The attempt ID is the "seed" (starting point)
             // of the random numbers: a different attempt gives a different order, and the SAME
@@ -176,14 +176,14 @@ public class QuizService {
         try {
             LocalDateTime now = timeDAO.now();   // server time: decides "late" and "answers visible"
             if (QuizRules.isLate(session.getDeadline(), now)) {
-                throw new QuizException("Time was up at " + session.getDeadline().format(TIME_FORMAT)
+                throw new QuizException(QuizException.Kind.CONFLICT, "Time was up at " + session.getDeadline().format(TIME_FORMAT)
                         + ". Your answers were not accepted.");
             }
             Map<Integer, Character> original = QuizRules.toOriginalAnswers(session.getQuestions(), answers);
             int score = QuizRules.score(QuizRules.originals(session.getQuestions()), original);
             int total = session.getQuestions().size();
             if (!attemptDAO.submit(session.getAttemptId(), score, total)) {
-                throw new QuizException("This quiz was already submitted.");
+                throw new QuizException(QuizException.Kind.CONFLICT, "This quiz was already submitted.");
             }
             int percent = QuizRules.percent(score, total);
             Quiz quiz = session.getQuiz();
