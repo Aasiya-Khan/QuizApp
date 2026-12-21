@@ -1,7 +1,7 @@
 # QuizApp
 
 > **v2 in progress** (branch `v2`): an HTTP API, self-hosting without MySQL, phone browsers and joining by QR code
-> or auto-discovery (done), a teacher web dashboard and a live monitor (next). Plan and status: [docs/ROADMAP_V2.md](docs/ROADMAP_V2.md).
+> or auto-discovery, a teacher web dashboard (done) and a live monitor (next). Plan and status: [docs/ROADMAP_V2.md](docs/ROADMAP_V2.md).
 > v1.1 stays on `main`.
 
 Offline classroom test system. Students take timed multiple-choice quizzes on their laptops;
@@ -199,6 +199,23 @@ Any phone with a browser can take a test: no app to install.
   Firewall → Firewall Options → QuizApp → Allow. Windows: allow QuizApp on **Private networks**. Some school or public
   Wi-Fi networks block broadcasts between devices ("client isolation"): then the list stays empty, so use the QR code or
   type the IP. A phone hotspot allows it.
+
+## v2: teacher web dashboard (S9, v2.0-rc1)
+
+- **Open it:** host screen → **Open teacher dashboard**, or `http://<IP>:8080/teacher` on any device of the class
+  network. Log in with the teacher password (the one chosen when you first hosted).
+- **Results:** choose a test: every student who started it, with score, % and "Submitted 14:41" or "Writing…". It
+  refreshes every 10 seconds. **Export CSV** downloads it for Excel. **Reset** deletes one attempt so that student can
+  start again.
+- **Tests:** create a test (title, topic, opens / closes, minutes, questions CSV), **Edit** title / topic / window /
+  minutes (e.g. give 10 more minutes while they write), **New questions…** (only before anyone has started), **Delete**.
+- **Class:** add or remove a student (removing deletes their results), import a class list CSV.
+- **Safety:** 5 wrong passwords lock that device for 5 minutes. The login is an HttpOnly cookie (8 hours) and every change
+  needs the header `X-QuizApp: 1`. The connection is plain HTTP: on a network you don't trust, use the dashboard on the
+  host computer itself.
+- **API:** `/api/teacher/login`, `logout`, `me`, `quizzes` (GET / POST), `quizzes/{id}` (PUT / DELETE),
+  `quizzes/{id}/questions` (PUT), `quizzes/{id}/results`, `quizzes/{id}/results.csv`, `attempts/{id}` (DELETE),
+  `students` (GET / POST), `students/import`, `students/{id}` (DELETE).
 
 ## Developer (IntelliJ)
 

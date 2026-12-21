@@ -601,3 +601,9 @@
 - **Why:** FR-37 … FR-40 in a browser: on the host computer or any device on the class network.
 - **Notes:** a `<input type="datetime-local">` gives `2026-12-22T09:00`; the page swaps the `T` for a space, the format the server's checks expect. `FileReader` reads the chosen CSV file in the browser, and the text is sent as JSON (no file upload format needed).
 - **Learned:** The teacher can now open a web page, log in, and see every student's result, export them, fix tests and manage the class, without SQL. Testing it in a real browser found a bug where a wrong password showed no message.
+
+## S9-03 · Sprint S9 done: README dashboard section, roadmap, FR-37 … FR-40, tag v2.0-rc1 (21 Dec)
+- **Did:** README: "teacher web dashboard" (open, results, tests, class, safety, API). ROADMAP: S9 and FR-37 … FR-40 ☑, S9 decisions and the plain-HTTP limit. Tag `v2.0-rc1`.
+- **Why:** the sprint-end checklist.
+- **Notes:** this answers "where can I see the results?" for H2: the Results tab (or Export CSV).
+- **Learned:** I finished the teacher dashboard, so the teacher can now see and export results from the browser, also with the built-in database.

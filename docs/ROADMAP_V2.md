@@ -22,7 +22,7 @@ web dashboard, and the server, not the student's device, holds the correct answe
 | S7 | Self-hosting (embedded H2, host mode, installer) | v2.0-beta1 | ☑ |
 | S10 | Students on phones (browser test page) | v2.0-beta2 | ☑ |
 | S8 | Join without an IP (QR code + LAN auto-discovery) | v2.0-beta3 | ☑ |
-| S9 | Teacher web dashboard | v2.0-rc1 | ☐ |
+| S9 | Teacher web dashboard | v2.0-rc1 | ☑ |
 | S11 | Live monitor (WebSockets) | v2.0 | ☐ |
 
 Order changed on 21 Dec: S10 was done before S8 and S9 (the table is in build order). The sprint names stay the same;
@@ -105,11 +105,15 @@ the tags moved: S10 → `v2.0-beta2`, S8 → `v2.0-beta3`, S9 → `v2.0-rc1`, S1
   checked by `/api/teacher/*`; results per test with CSV export; tests: list / create / upload questions / edit window /
   delete with confirmation; class: upload CSV, add or remove a student, reset an attempt; an "Open teacher dashboard" button.
 - **FR-IDs:**
-  - FR-37 ☐ The teacher logs in to a web dashboard.
-  - FR-38 ☐ The teacher views and exports results.
-  - FR-39 ☐ The teacher creates, edits and deletes tests and uploads questions.
-  - FR-40 ☐ The teacher manages the class list and resets an attempt.
+  - FR-37 ☑ The teacher logs in to a web dashboard.
+  - FR-38 ☑ The teacher views and exports results.
+  - FR-39 ☑ The teacher creates, edits and deletes tests and uploads questions.
+  - FR-40 ☑ The teacher manages the class list and resets an attempt.
 - **New concepts:** cookies and sessions, HttpOnly, serving static files, fetch, confirming destructive actions.
+- **Decisions (S9):** the dashboard uses the S7 teacher password; 5 wrong passwords lock that device (IP) for 5 minutes;
+  HttpOnly + SameSite=Strict cookie (8 h) and an `X-QuizApp: 1` header on every change (CSRF); questions can only be
+  replaced before anyone started a test (window, title and duration can always be edited); removing a student also
+  removes their results; CSV export defuses formulas (`=`, `+`, `-`, `@`). Limit: plain HTTP on the class network.
 - **How to test:** JUnit for teacher auth and the teacher service; open the dashboard on the Mac and on the phone over the
   hotspot; create a test, take it from the second laptop, and see the result appear.
 
