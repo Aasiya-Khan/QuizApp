@@ -47,6 +47,15 @@ public class ImportService {
         this.quizDAO = quizDAO;
     }
 
+    // For the host screen, e.g. "12 students · 3 tests".
+    public String classSummary() throws QuizException {
+        try {
+            return studentDAO.count() + " students · " + quizDAO.findAll().size() + " tests";
+        } catch (SQLException e) {
+            throw new QuizException("Cannot read the class list from the database.", e);
+        }
+    }
+
     // ---- class list: student_id,name ----
 
     // Returns e.g. "12 students added, 3 updated." An ID that is already in the database gets the new name.

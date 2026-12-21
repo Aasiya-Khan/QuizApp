@@ -461,3 +461,18 @@
   - `RETURN_GENERATED_KEYS`: asks the database for the new `quiz_id`, needed for each question's `quiz_id` (same idea as `LAST_INSERT_ID()` in the old SQL script).
   - `addBatch()` / `executeBatch()`: sends all questions together instead of one round trip each.
 - **Learned:** Before saving anything, the app checks every line of the CSV file and lists all the mistakes with line numbers. If the file is fine, it saves everything in one go, and if anything goes wrong while saving, nothing is saved at all.
+
+## S7-04 · Start screen "Host a class" / "Join a class"; the host screen (21 Dec)
+- **Did:**
+  - New `gui/StartPanel`: the first screen, two big buttons. **Join a class** → the existing S6 student login (which got a "← Back" button). **Host a class** → the teacher flow.
+  - `QuizFrame.hostClass()`: first run asks for a new teacher password twice (`TeacherAccount.setPassword`), later runs ask for it once (`checkPassword`); the typed `char[]` is wiped afterwards. Then `HostServer.start()`, then the host screen. Closing the window while hosting asks first and stops the server.
+  - New `api/HostServer`: opens the database (H2 creates its tables here on the first run) and starts the **same** Javalin API as `ApiServerMain` on `0.0.0.0:8080`, inside the app. Port already in use → a clear message. `addresses()` = the LAN IPs (169.254.x.x left out).
+  - New `gui/HostPanel`: the IP and port in 48-pt text ("10.69.126.103 : 8080"), other networks' IPs, the database in use (`DBConnection.describe()`, never a password), "N students · M tests", the firewall hint, and buttons **Import class list (CSV)…**, **Import a test (CSV)…** (title, topic, opens, closes, duration + the questions file; the form keeps what was typed after an error), **Stop hosting**. All imports run in the background through `ImportService`.
+  - New `util/Firewall.hint()`: on macOS it asks `socketfilterfw --getglobalstate` (no admin needed) and shows the hint only if the firewall is on; on Windows it always shows it.
+  - Smoke test with the packaged jar (no `db.properties` → H2) and a temporary data folder: imported 2 students and `docs/oop_quiz.csv`; then over the LAN IP `curl` login → token, quiz list (OPEN) → start worked. 94 tests pass.
+- **Why:** FR-30: the teacher hosts a class from the app, without a terminal, MySQL or SQL scripts.
+- **Notes:**
+  - **One app, two hats:** the same program is the restaurant (Host: kitchen + front door) or a customer (Join). Host runs GUI → Service → DAO → H2 for imports, and the API for students' requests; Join only talks HTTP.
+  - Imports on the host screen go straight to the Service (same computer, same app), not over HTTP. A teacher web dashboard over HTTP comes in S9.
+  - The password check runs in the background because 600 000 PBKDF2 rounds take about half a second.
+- **Learned:** When the app opens I can choose to host or to join. If I host, it asks for my teacher password, starts the server inside the app and shows my IP address in big letters, so students know what to type.

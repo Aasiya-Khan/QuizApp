@@ -147,7 +147,7 @@ public class ApiServerMain {
     }
 
     // The IPv4 addresses of this computer on its networks (Wi-Fi, hotspot), skipping 127.0.0.1.
-    static List<String> lanAddresses() {
+    public static List<String> lanAddresses() {
         List<String> ips = new ArrayList<>();
         try {
             for (NetworkInterface nic : Collections.list(NetworkInterface.getNetworkInterfaces())) {

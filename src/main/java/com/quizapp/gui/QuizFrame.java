@@ -4,30 +4,38 @@ import com.quizapp.model.QuizSession;
 import com.quizapp.model.Student;
 import com.quizapp.service.QuizException;
 import com.quizapp.client.ApiClient;
+import com.quizapp.api.HostServer;
+import com.quizapp.service.TeacherAccount;
 
 import javax.swing.BorderFactory;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JPasswordField;
 import javax.swing.SwingWorker;
 import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Font;
+import java.awt.GridLayout;
 import java.awt.GridBagLayout;
 import java.awt.event.MouseAdapter;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.util.Arrays;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 
-// The one window of the app. It holds the four screens like a deck of cards
-// (CardLayout) and shows one at a time: login -> quiz list -> questions -> result.
+// The one window of the app. It holds the screens like a deck of cards (CardLayout) and shows one at a time:
+//   start -> Join a class: login -> quiz list -> questions -> result
+//   start -> Host a class: teacher password -> host screen (the server runs inside this app)
 // It is the only GUI class that talks to the server (through ApiClient) when switching screens.
 public final class QuizFrame extends JFrame {
 
+    private static final String START = "start";
+    private static final String HOST = "host";
     private static final String LOGIN = "login";
     private static final String LIST = "list";
     private static final String QUESTIONS = "questions";
@@ -37,12 +45,18 @@ public final class QuizFrame extends JFrame {
     private final CardLayout cards = new CardLayout();
     private final JPanel deck = new JPanel(cards);
 
+    private final StartPanel startPanel = new StartPanel(this);
+    private final HostPanel hostPanel = new HostPanel(this);
     private final LoginPanel loginPanel = new LoginPanel(this);
     private final QuizListPanel listPanel = new QuizListPanel(this);
     private final QuestionPanel questionPanel = new QuestionPanel(this);
     private final ResultPanel resultPanel = new ResultPanel(this);
 
     private Student student;   // who is logged in (null on the login screen)
+
+    // S7 host mode: the API server inside this app, and the teacher password rules.
+    private final HostServer hostServer = new HostServer();
+    private final TeacherAccount teacher = new TeacherAccount();
 
     // "Please wait" layer drawn over the whole window while the server is working.
     private final JPanel busyLayer = new JPanel(new GridBagLayout());
@@ -51,13 +65,15 @@ public final class QuizFrame extends JFrame {
 
     public QuizFrame() {
         super("QuizApp");
+        deck.add(startPanel, START);   // the first card added is shown first
+        deck.add(hostPanel, HOST);
         deck.add(loginPanel, LOGIN);
         deck.add(listPanel, LIST);
         deck.add(questionPanel, QUESTIONS);
         deck.add(resultPanel, RESULT);
         setContentPane(deck);
         setUpBusyLayer();
-        setSize(760, 480);
+        setSize(820, 520);
         setLocationRelativeTo(null);   // centre of the screen
 
         // Ask before closing during a quiz instead of closing straight away.
@@ -75,6 +91,80 @@ public final class QuizFrame extends JFrame {
 
     // ---- screen changes ----
     // Each one runs the Service call in the background, then updates the screen.
+
+    void showStart() {
+        cards.show(deck, hostServer.isRunning() ? HOST : START);
+    }
+
+    // Host a class: (1) the teacher password, chosen on the first run and typed on later runs,
+    // (2) open the database and start the API server, (3) show the host screen with the IP.
+    void hostClass() {
+        if (hostServer.isRunning()) {
+            cards.show(deck, HOST);
+            return;
+        }
+        runInBackground("Opening QuizApp's data...", teacher::needsPassword, firstRun -> {
+            char[][] typed = askPassword(firstRun);
+            if (typed == null) {
+                return;   // Cancel
+            }
+            runInBackground(firstRun ? "Saving your password and starting the server..." : "Starting the server...",
+                    () -> {
+                        try {
+                            if (firstRun) {
+                                teacher.setPassword(typed[0], typed[1]);
+                            } else {
+                                teacher.checkPassword(typed[0]);
+                            }
+                        } finally {
+                            for (char[] pw : typed) {
+                                Arrays.fill(pw, '\0');   // wipe the typed password from memory
+                            }
+                        }
+                        hostServer.start();
+                        return true;
+                    },
+                    started -> {
+                        setTitle("QuizApp: hosting a class");
+                        hostPanel.showHosting();
+                        cards.show(deck, HOST);
+                    });
+        });
+    }
+
+    void stopHosting() {
+        int choice = JOptionPane.showConfirmDialog(this,
+                "Stop hosting? Students will not be able to start or submit tests until you host again.",
+                "Stop hosting?", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (choice == JOptionPane.YES_OPTION) {
+            hostServer.stop();
+            setTitle("QuizApp");
+            cards.show(deck, START);
+        }
+    }
+
+    // First run: password + repeat. Later: just the password. Returns null on Cancel.
+    private char[][] askPassword(boolean firstRun) {
+        JPasswordField first = new JPasswordField(16);
+        JPasswordField repeat = new JPasswordField(16);
+        JPanel form = new JPanel(new GridLayout(0, 1, 4, 4));
+        if (firstRun) {
+            form.add(new JLabel("First time hosting: choose a teacher password (at least "
+                    + TeacherAccount.MIN_LENGTH + " characters)."));
+            form.add(first);
+            form.add(new JLabel("Type it again:"));
+            form.add(repeat);
+        } else {
+            form.add(new JLabel("Teacher password:"));
+            form.add(first);
+        }
+        int choice = JOptionPane.showConfirmDialog(this, form, "Host a class",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        if (choice != JOptionPane.OK_OPTION) {
+            return null;
+        }
+        return firstRun ? new char[][] {first.getPassword(), repeat.getPassword()} : new char[][] {first.getPassword()};
+    }
 
     void showLogin() {
         listPanel.stopLiveUpdates();
@@ -194,6 +284,15 @@ public final class QuizFrame extends JFrame {
     }
 
     private void confirmExit() {
+        if (hostServer.isRunning()) {
+            int choice = JOptionPane.showConfirmDialog(this,
+                    "You are hosting a class. Quit and stop the server for all students?",
+                    "Stop hosting and quit?", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+            if (choice != JOptionPane.YES_OPTION) {
+                return;
+            }
+            hostServer.stop();
+        }
         if (questionPanel.isRunning()) {
             int choice = JOptionPane.showConfirmDialog(this,
                     "Leave the quiz? Your answers are NOT submitted yet.\n"

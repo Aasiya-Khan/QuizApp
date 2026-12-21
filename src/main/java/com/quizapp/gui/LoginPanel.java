@@ -38,6 +38,11 @@ class LoginPanel extends JPanel {
         JButton loginButton = new JButton("Log in");
         c.gridx = 1; c.gridy = 3;
         add(loginButton, c);
+        JButton backButton = new JButton("← Back");   // S7: back to Host / Join
+        c.gridx = 0;
+        add(backButton, c);
+        backButton.setFont(Style.BODY);
+        backButton.addActionListener(e -> frame.showStart());
 
         JLabel hint = new JLabel("Ask your teacher for the server IP (it looks like 192.168.x.x or 10.x.x.x).");
         c.gridx = 0; c.gridy = 4; c.gridwidth = 2;
