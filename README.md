@@ -80,6 +80,27 @@ java -jar quizapp.jar
 ```
 Type the teacher's IP in **Server IP**, then your student ID.
 
+## v2: HTTP API server (S5, in progress)
+
+The teacher's Mac runs a small web server that answers JSON. Other devices on the same network (hotspot) can reach it.
+It uses the database **quizapp_v2** (create it with `sql/schema.sql` + `sql/seed.sql`); the v1 database `quizapp` is never touched.
+
+- **Start it:** IntelliJ → run `com.quizapp.api.ApiServerMain`, or from a folder that has the server's `db.properties`:
+  `java -cp quizapp.jar com.quizapp.api.ApiServerMain`. It prints the URLs to use; Ctrl+C stops it.
+- **Endpoints:**
+  | Request | Answer |
+  |---|---|
+  | `GET /api/health` | `{"status":"ok"}` |
+  | `GET /api/quizzes` | `[{"id":1,"title":"…","topic":"…","opens_at":"2026-12-21T09:03:12","closes_at":"…","duration_minutes":30,"status":"OPEN"}, …]` (status OPEN / UPCOMING / CLOSED by the server's clock; never questions or answers) |
+  | anything wrong | `{"error":"…"}` with 400 (rule), 404 (unknown URL), 500 (bug) or 503 (database not reachable) |
+- **From a phone:** connect the phone to the Mac's hotspot (or the Mac to the phone's hotspot), find the Mac's IP with
+  `ipconfig getifaddr en0` (or read it from the server window) and open `http://<IP>:8080/api/quizzes` in the phone's browser.
+- **macOS firewall:** if the firewall is on, macOS asks "Allow incoming connections?" the first time the server starts: click
+  **Allow**. Otherwise: System Preferences → Security & Privacy → Firewall → 🔒 → Firewall Options → **+** → add the `java`
+  you start the server with (find it with `/usr/libexec/java_home`, then `bin/java`) → "Allow incoming connections".
+  (macOS 13+: System Settings → Network → Firewall → Options.)
+- The desktop app (`java -jar quizapp.jar`) is unchanged and still talks to MySQL directly until S6.
+
 ## Developer (IntelliJ)
 
 - `src/main/resources/db.properties` (git-ignored) with the root account; run `com.quizapp.Main`.

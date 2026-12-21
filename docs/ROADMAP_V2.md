@@ -17,7 +17,7 @@ web dashboard, and the server, not the student's device, holds the correct answe
 ## Sprint overview
 | Sprint | Name | Tag | Status |
 |---|---|---|---|
-| S5 | API foundation | v2.0-alpha1 | ☐ |
+| S5 | API foundation | v2.0-alpha1 | ☑ |
 | S6 | Student flow over HTTP | v2.0-alpha2 | ☐ |
 | S7 | Self-hosting (embedded H2, host mode, installer) | v2.0-beta1 | ☐ |
 | S8 | Join without an IP (QR code + LAN auto-discovery) | v2.0-beta2 | ☐ |
@@ -33,9 +33,9 @@ web dashboard, and the server, not the student's device, holds the correct answe
   `GET /api/health`; `GET /api/quizzes` (id, title, topic, window, duration, status OPEN / UPCOMING / CLOSED by server
   time, never questions or answers) via DTOs; friendly JSON errors. The desktop app keeps working unchanged.
 - **FR-IDs:**
-  - FR-21 ☐ The server answers a health check over HTTP.
-  - FR-22 ☐ The server lists quizzes with their status, without questions or answers.
-  - FR-23 ☐ Errors come back as `{"error": "..."}`, never as stack traces.
+  - FR-21 ☑ The server answers a health check over HTTP.
+  - FR-22 ☑ The server lists quizzes with their status, without questions or answers.
+  - FR-23 ☑ Errors come back as `{"error": "..."}`, never as stack traces.
 - **New concepts:** HTTP and REST, JSON, DTOs, ports and network interfaces (localhost vs 0.0.0.0), the macOS firewall.
 - **How to test:** JUnit for the DTO mapping and status; `curl localhost:8080/api/health` and `/api/quizzes`;
   open `http://<Mac IP>:8080/api/quizzes` in the phone's browser while the phone is on the Mac's hotspot.

@@ -363,3 +363,9 @@
   - The more specific handler (`QuizException`) wins over the general one (`Exception`).
   - We re-use the Service's messages: `databaseError()` already turns an SQLException into friendly text.
 - **Learned:** When something goes wrong, the server now answers with a short JSON message and a number (400, 404, 500, 503) that says whose fault it is. The long technical error is only printed on the teacher's screen.
+
+## S5-04 · Sprint S5 done: README, roadmap, tag v2.0-alpha1 (21 Dec)
+- **Did:** README section "v2: HTTP API server" (how to start it, endpoints, phone test, macOS firewall). ROADMAP_V2: S5 and FR-21, FR-22, FR-23 marked ☑. Checked: no file of the desktop app (gui, service, dao, model, util, Main) changed in S5; `quizapp.jar` still starts the desktop app, has no db.properties, and can also run the API (`java -cp quizapp.jar com.quizapp.api.ApiServerMain`). Tag `v2.0-alpha1`.
+- **Why:** the end of every sprint is a fixed point you can go back to and show.
+- **Notes:** the jar grew from about 5.5 MB to 15 MB because Javalin brings the Jetty web server with it.
+- **Learned:** At the end of a sprint we write down how to use the new feature, tick the finished requirements, and put a tag on the commit so this exact version can always be found again.
