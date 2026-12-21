@@ -1,6 +1,6 @@
 -- QuizApp database schema
-CREATE DATABASE IF NOT EXISTS quizapp;
-USE quizapp;
+CREATE DATABASE IF NOT EXISTS quizapp_v2;
+USE quizapp_v2;
 
 -- Remove old tables (children first, parents last)
 DROP TABLE IF EXISTS attempts;

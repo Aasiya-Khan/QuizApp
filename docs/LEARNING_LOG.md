@@ -324,3 +324,10 @@
   - **A special value like this is called a "sentinel".** It is written once, in `Quiz`, so no other class repeats the number.
   - **pom.xml:** fixed `maven-compiler-plugin` to 3.13.0. IntelliJ's built-in Maven 3.6.3 otherwise picks 3.1, which ignores `maven.compiler.release` and fails with "Source option 5 is no longer supported".
 - **Learned:** (write in my own words)
+
+# QuizApp v2
+
+## S5-00 · Isolate the v2 database (21 Dec)
+- **Did:** every SQL file (schema, seed, results, lan_setup, tests/*) and db.properties(.example) now use `quizapp_v2`. Created it with schema.sql + seed.sql (4 quizzes, 15 questions, 70 students). Row counts of the v1 database `quizapp` were the same before and after (12 / 80 / 70 / 17, plus a checksum of attempts). `mvn -q test`: 49 tests pass.
+- **Why:** v2 will change the tables a lot; v1.1 and its real results in `quizapp` must stay safe.
+- **Learned:** Two databases on one MySQL server are like two separate cupboards. Changing `USE quizapp` to `USE quizapp_v2` makes every script open the new cupboard, so `DROP TABLE` in schema.sql can never empty the old one.

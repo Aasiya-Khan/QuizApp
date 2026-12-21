@@ -7,7 +7,7 @@
 -- 3. Read the output at the end: the question count must match your CSV, and SHOW WARNINGS
 --    must be empty. A bad row (e.g. correct = 'E') is SKIPPED with a warning, not loaded.
 
-USE quizapp;
+USE quizapp_v2;
 
 -- Step 1: create the quiz
 INSERT INTO quizzes (title, topic, opens_at, closes_at, duration_minutes) VALUES (

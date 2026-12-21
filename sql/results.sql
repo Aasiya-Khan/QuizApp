@@ -1,4 +1,4 @@
-USE quizapp;
+USE quizapp_v2;
 
 SELECT s.student_id, s.name, q.title, a.score, a.total, a.started_at, a.submitted_at
 FROM attempts a
