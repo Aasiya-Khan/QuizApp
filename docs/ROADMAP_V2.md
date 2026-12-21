@@ -19,7 +19,7 @@ web dashboard, and the server, not the student's device, holds the correct answe
 |---|---|---|---|
 | S5 | API foundation | v2.0-alpha1 | ☑ |
 | S6 | Student flow over HTTP | v2.0-alpha2 | ☑ |
-| S7 | Self-hosting (embedded H2, host mode, installer) | v2.0-beta1 | ☐ |
+| S7 | Self-hosting (embedded H2, host mode, installer) | v2.0-beta1 | ☑ |
 | S8 | Join without an IP (QR code + LAN auto-discovery) | v2.0-beta2 | ☐ |
 | S9 | Teacher web dashboard | v2.0-beta3 | ☐ |
 | S10 | Students on phones (browser test page) | v2.0-rc1 | ☐ |
@@ -68,12 +68,15 @@ web dashboard, and the server, not the student's device, holds the correct answe
   in large text and a firewall hint; a teacher password (PBKDF2, salted); CSV import of the class list and of tests, validated
   and saved in one transaction; a jpackage `.dmg`; GitHub Actions build `.dmg` + `.exe` on `v2.*` tags into a Release.
 - **FR-IDs:**
-  - FR-29 ☐ The app runs with a built-in database and no MySQL.
-  - FR-30 ☐ The teacher can host a class from the app.
-  - FR-31 ☐ The teacher password is stored salted and hashed.
-  - FR-32 ☐ The teacher imports a class list and tests from CSV, all-or-nothing, with clear errors.
-  - FR-33 ☐ Installers for macOS and Windows bundle Java and contain no secrets.
+  - FR-29 ☑ The app runs with a built-in database and no MySQL.
+  - FR-30 ☑ The teacher can host a class from the app.
+  - FR-31 ☑ The teacher password is stored salted and hashed.
+  - FR-32 ☑ The teacher imports a class list and tests from CSV, all-or-nothing, with clear errors.
+  - FR-33 ☑ Installers for macOS and Windows bundle Java and contain no secrets.
 - **New concepts:** embedded databases, transactions, password hashing (salt and PBKDF2), jpackage, CI/CD with GitHub Actions.
+- **Decisions (S7):** the teacher password hash is a file (`~/QuizApp/teacher.properties`), not a table, so it works with
+  H2 and MySQL alike; imports on the host screen call the Service directly (the HTTP dashboard is S9); two macOS `.dmg`
+  files (Intel and Apple silicon); a class-list ID that already exists gets the new name; the apps are not code-signed.
 - **How to test:** JUnit for hashing, CSV validation and H2 schema creation; install the `.dmg` and host with MySQL stopped;
   a second laptop joins over the hotspot; check the Release artifacts for secrets.
 

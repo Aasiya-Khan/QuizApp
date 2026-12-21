@@ -7,7 +7,7 @@
 Offline classroom test system. Students take timed multiple-choice quizzes on their laptops;
 answers go to MySQL on the teacher's Mac over a local network (e.g. a phone hotspot). No internet needed.
 
-**Stack:** Java 17 · Maven · MySQL 8 · Swing · JUnit 5
+**Stack:** Java 17 · Maven · MySQL 8 or built-in H2 (v2) · Swing · Javalin (v2) · JUnit 5
 **Layers:** GUI (`gui/`) → Service (`service/`) → DAO (`dao/`) → MySQL. Models (`model/`) carry data between layers.
 
 ## Features
@@ -125,8 +125,40 @@ click **Allow**. Otherwise: System Preferences → Security & Privacy → Firewa
 again and press Start: the attempt continues with its original deadline. A result submitted before the restart can't be
 reopened (the score is safe in MySQL). A late starter's deadline is still capped at the closing time, as in v1.
 
+## v2: host a class without MySQL (S7, v2.0-beta1)
+
+**Install:** download from the GitHub Release of `v2.0-beta1`: `QuizApp-v2.0-beta1-macos-intel.dmg` (Intel Mac),
+`-macos-arm64.dmg` (Apple-silicon Mac) or `-windows.exe`. Java is inside: nothing else to install. The apps are not
+signed: Mac → open the .dmg, drag QuizApp to Applications, the first time **right-click → Open**; Windows → **More info →
+Run anyway**. Build the .dmg yourself: `bash packaging/build-mac.sh` → `target/installer/QuizApp-2.0.0.dmg`.
+
+**Start screen:** **Host a class** (teacher) or **Join a class** (student, the S6 login: Server IP + student ID).
+
+**Host a class**
+- First time: choose a teacher password (at least 8 characters). Later: type it. Only a salted PBKDF2 hash is saved,
+  in `~/QuizApp/teacher.properties`.
+- The app starts the server and the database itself and shows the **IP : port** students type, in large text, plus a
+  firewall hint if needed (Mac: click **Allow** when macOS asks about incoming connections).
+- **Import class list (CSV)…**: header `student_id,name`. An ID that exists gets the new name.
+- **Import a test (CSV)…**: title, topic, opens / closes (`2026-12-22 09:00`), duration in minutes (999999 = no limit)
+  and a questions file in the usual format `question,option_a,option_b,option_c,option_d,correct` (see
+  `docs/sample_test.csv`). Every row is checked first; any problem is listed with its line number and **nothing** is
+  saved. A valid file is saved in one transaction.
+- **Stop hosting** (or closing the window) stops the server.
+
+**Database (`db.type` in `db.properties`)**
+- `h2` (default; the installed app has no `db.properties`): built-in database, the file `~/QuizApp/data/quizapp.mv.db`.
+  Tables are created on the first run. Back it up by copying that folder while QuizApp is closed.
+- `mysql`: as before (`db.host`, `db.port`, `db.name=quizapp_v2`, `db.user`, `db.password`). Use this in IntelliJ for
+  your own MySQL setup.
+
+**Installers built by GitHub Actions** (`.github/workflows/installers.yml`): pushing a `v2.*` tag builds the two .dmg
+files and the .exe and attaches them to a GitHub Release. `packaging/check-no-secrets.sh` stops the build if a
+`db.properties`, password file or database file would end up inside.
+
 ## Developer (IntelliJ)
 
-- `src/main/resources/db.properties` (git-ignored) with the root account; run `com.quizapp.Main`.
+- `src/main/resources/db.properties` (git-ignored) with the root account and `db.type=mysql`; run `com.quizapp.Main`.
+  Without `db.type` (or without the file) the app uses the built-in H2 database.
 - Tests: right-click `src/test/java` → Run 'All Tests' (or `mvn test`).
 - Progress and explanations of every step: `docs/LEARNING_LOG.md`.

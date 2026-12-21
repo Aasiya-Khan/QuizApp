@@ -17,7 +17,8 @@ public final class Firewall {
         if (os.contains("mac")) {
             return macFirewallOn()
                     ? "The Mac firewall is on. If macOS asks \"Accept incoming network connections?\", click Allow. "
-                      + "If students can't connect: System Settings → Network → Firewall → Options → QuizApp → Allow."
+                      + "If students can't connect: System Preferences → Security & Privacy → Firewall → Firewall Options "
+                      + "(macOS 13+: System Settings → Network → Firewall → Options) → QuizApp → Allow incoming connections."
                     : null;
         }
         if (os.contains("win")) {

@@ -492,3 +492,9 @@
   - **Why no secrets can leak:** `db.properties` is git-ignored, so it is not on GitHub's computers at all; the shade plugin excludes it; the check script stops the build anyway. The build jobs only get `contents: read`; only the release job gets `contents: write`, and its token is created by GitHub for that one run and expires after it. `persist-credentials: false` keeps it out of `.git`.
   - The apps are not signed (that needs a paid Apple / Microsoft certificate): first start on a Mac = right-click → Open; on Windows = More info → Run anyway.
 - **Learned:** I can now make a real installer that already has Java inside, so a teacher only has to install one file. GitHub builds the Mac and Windows versions by itself when I push a tag, and a script checks that no password went into them.
+
+## S7-06 · Sprint S7 done: README, roadmap, FR-29 … FR-33 (21 Dec)
+- **Did:** README: new section "host a class without MySQL" (install, start screen, host screen, CSV formats, `db.type`, backups, installers); developer notes say `db.type=mysql`. ROADMAP: S7 and FR-29 … FR-33 ☑, S7 decisions noted. The firewall hint now names the Monterey menu path (System Preferences → Security & Privacy) and the macOS 13+ one. Rebuilt `QuizApp-2.0.0.dmg` (94 tests, both secret checks OK).
+- **Why:** the sprint-end checklist: documentation and statuses match what was built.
+- **Notes:** the GitHub push of S7-05 was refused because my GitHub token has no `workflow` permission (GitHub protects workflow files, because a workflow can run code with the repository's token). The tag `v2.0-beta1` is pushed only after the branch build on GitHub has passed, because tags are never moved.
+- **Learned:** At the end of the sprint I updated the README and the roadmap so they describe the new hosting feature. GitHub needs a special permission before it accepts files that tell its robots what to do.
