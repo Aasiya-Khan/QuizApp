@@ -1,7 +1,7 @@
 # QuizApp
 
-> **v2 in progress** (branch `v2`): an HTTP API, self-hosting without MySQL, phone browsers (done), joining by QR code
-> or auto-discovery, a teacher web dashboard and a live monitor (next). Plan and status: [docs/ROADMAP_V2.md](docs/ROADMAP_V2.md).
+> **v2 in progress** (branch `v2`): an HTTP API, self-hosting without MySQL, phone browsers and joining by QR code
+> or auto-discovery (done), a teacher web dashboard and a live monitor (next). Plan and status: [docs/ROADMAP_V2.md](docs/ROADMAP_V2.md).
 > v1.1 stays on `main`.
 
 Offline classroom test system. Students take timed multiple-choice quizzes on their laptops;
@@ -185,6 +185,20 @@ Any phone with a browser can take a test: no app to install.
 8. The laptop with the QuizApp app joins with the Server IP shown under the address and takes the test too.
 9. Turn the hotspot off on a phone mid-test, tap an answer. *Expect:* "Not saved yet: will retry"; turn it back on →
    "Saved ✓".
+
+## v2: join without an IP (S8, v2.0-beta3)
+
+- **Laptops:** Join a class shows **Classes on this network**, e.g. "Class 10B (10.69.126.103)". Choose yours (or
+  double-click) and type your student ID. Typing the Server IP by hand still works.
+- **Phones:** scan the **QR code** on the host screen with the camera app; it opens `http://<IP>:8080`, the S10 page.
+- **Class name:** on the host screen, type a name and press **Rename** (saved for next time).
+- **How it works:** while hosting, the teacher's computer sends a small UDP broadcast every 2 seconds to port **8081**:
+  `{"app":"QuizApp","className":"Class 10B","ip":"10.69.126.103","port":8080}`.
+- **Firewall (UDP):** the *student's* laptop must be allowed to receive on UDP 8081. Mac: when macOS asks whether
+  QuizApp may accept incoming connections, click **Allow**; otherwise System Preferences → Security & Privacy →
+  Firewall → Firewall Options → QuizApp → Allow. Windows: allow QuizApp on **Private networks**. Some school or public
+  Wi-Fi networks block broadcasts between devices ("client isolation"): then the list stays empty, so use the QR code or
+  type the IP. A phone hotspot allows it.
 
 ## Developer (IntelliJ)
 

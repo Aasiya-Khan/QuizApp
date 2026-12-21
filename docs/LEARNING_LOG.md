@@ -566,3 +566,9 @@
   - **Error correction M:** about 15 % of the squares can be unreadable (glare, a finger, a low-quality projector) and the camera can still rebuild the text.
   - The QR code holds only the address of the page. Logging in still needs a student ID, so a photo of the QR code shared outside the room is useless without the classroom Wi-Fi.
 - **Learned:** The teacher's screen now shows a QR code. Students point their phone camera at it and the test page opens, so nobody has to type the address.
+
+## S8-03 · Sprint S8 done: README (join without an IP, UDP firewall), roadmap, FR-34 … FR-36, tag v2.0-beta3 (21 Dec)
+- **Did:** README: new section "join without an IP" (class list, QR code, class name, the broadcast message, firewall for UDP 8081 and Wi-Fi "client isolation"). ROADMAP: S8 and FR-34 … FR-36 ☑, S8 decisions. Tag `v2.0-beta3`.
+- **Why:** the sprint-end checklist.
+- **Notes:** some school Wi-Fi networks stop devices from talking to each other ("client isolation"): then neither the broadcast nor the test itself works there; a phone hotspot or the teacher's own router is needed (same as v1).
+- **Learned:** I finished the sprint where students can find the class without typing an IP: from a list on laptops or with a QR code on phones. I also wrote down what to do when a firewall or the Wi-Fi blocks it.

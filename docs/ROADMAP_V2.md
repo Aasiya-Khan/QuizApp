@@ -21,7 +21,7 @@ web dashboard, and the server, not the student's device, holds the correct answe
 | S6 | Student flow over HTTP | v2.0-alpha2 | ☑ |
 | S7 | Self-hosting (embedded H2, host mode, installer) | v2.0-beta1 | ☑ |
 | S10 | Students on phones (browser test page) | v2.0-beta2 | ☑ |
-| S8 | Join without an IP (QR code + LAN auto-discovery) | v2.0-beta3 | ☐ |
+| S8 | Join without an IP (QR code + LAN auto-discovery) | v2.0-beta3 | ☑ |
 | S9 | Teacher web dashboard | v2.0-rc1 | ☐ |
 | S11 | Live monitor (WebSockets) | v2.0 | ☐ |
 
@@ -89,10 +89,13 @@ the tags moved: S10 → `v2.0-beta2`, S8 → `v2.0-beta3`, S9 → `v2.0-rc1`, S1
   the classes it finds (double-click to join) and keeps "Enter IP manually"; a QR code (ZXing) for `http://<ip>:<port>/`,
   which opens the S10 student page (already at `/`); README firewall notes for UDP.
 - **FR-IDs:**
-  - FR-34 ☐ The host announces the class on the local network.
-  - FR-35 ☐ The student picks the class from a list, with manual IP as a fallback.
-  - FR-36 ☐ The host shows a QR code that opens the server's page.
+  - FR-34 ☑ The host announces the class on the local network.
+  - FR-35 ☑ The student picks the class from a list, with manual IP as a fallback.
+  - FR-36 ☑ The host shows a QR code that opens the server's page.
 - **New concepts:** UDP vs TCP, broadcast, ports and firewalls, QR codes.
+- **Decisions (S8):** UDP port **8081**; the message's own `ip` is used (one per network of the host), and every field is
+  checked because anyone on the Wi-Fi can send UDP; a class disappears after 6 s of silence; the class name is saved in
+  `~/QuizApp/host.properties` (default "Class of <user>"); the QR code (ZXing core, level M) holds `http://<ip>:8080`.
 - **How to test:** JUnit for encoding and decoding the broadcast message; host on the Mac, and the class appears on the
   second laptop on the hotspot; the phone camera scans the QR and the student page opens.
 
