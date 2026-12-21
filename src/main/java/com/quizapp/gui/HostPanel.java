@@ -33,7 +33,8 @@ class HostPanel extends JPanel {
     private final QuizFrame frame;
     private final ImportService imports = new ImportService();
 
-    private final JLabel addressLabel = new JLabel();
+    private final JLabel addressLabel = new JLabel();     // S10: the phone URL, in big text (a QR code comes in S8)
+    private final JLabel desktopLabel = new JLabel();     // the Server IP for laptops with the QuizApp app
     private final JLabel otherAddresses = new JLabel();
     private final JLabel databaseLabel = new JLabel();
     private final JLabel summaryLabel = new JLabel();
@@ -58,14 +59,15 @@ class HostPanel extends JPanel {
 
         JPanel middle = new JPanel();
         middle.setLayout(new BoxLayout(middle, BoxLayout.Y_AXIS));
-        JLabel tell = new JLabel("Students: open QuizApp → Join a class → type this Server IP:");
-        addressLabel.setFont(Style.BIG.deriveFont(48f));
-        for (JLabel l : List.of(tell, otherAddresses, databaseLabel, summaryLabel)) {
+        JLabel tell = new JLabel("Students on phones: open this address in the browser (Safari, Chrome):");
+        addressLabel.setFont(Style.BIG.deriveFont(40f));
+        for (JLabel l : List.of(tell, desktopLabel, otherAddresses, databaseLabel, summaryLabel)) {
             l.setFont(Style.BODY);
         }
         firewallLabel.setFont(Style.BODY.deriveFont(Font.PLAIN, 14f));
         firewallLabel.setForeground(Style.AMBER);
-        for (JLabel l : List.of(tell, addressLabel, otherAddresses, summaryLabel, databaseLabel, firewallLabel)) {
+        for (JLabel l : List.of(tell, addressLabel, desktopLabel, otherAddresses, summaryLabel, databaseLabel,
+                firewallLabel)) {
             l.setAlignmentX(Component.LEFT_ALIGNMENT);
             middle.add(l);
             middle.add(Box.createVerticalStrut(6));
@@ -93,16 +95,19 @@ class HostPanel extends JPanel {
         List<String> ips = HostServer.addresses();
         if (ips.isEmpty()) {
             addressLabel.setText("No network");
+            desktopLabel.setText(" ");
             otherAddresses.setText("Turn on Wi-Fi or the hotspot, then press Stop hosting and Host a class again.");
         } else {
-            addressLabel.setText(ips.get(0) + " : " + HostServer.PORT);
+            addressLabel.setText(HostServer.phoneUrl(ips.get(0)));
+            desktopLabel.setText("Laptops with the QuizApp app: Join a class → Server IP " + ips.get(0));
             otherAddresses.setText(ips.size() > 1
-                    ? "On another network of this computer: " + String.join(", ", ips.subList(1, ips.size()))
+                    ? "On another network of this computer: "
+                      + String.join(", ", ips.subList(1, ips.size()).stream().map(HostServer::phoneUrl).toList())
                     : " ");
         }
         databaseLabel.setText("Database: " + DBConnection.describe());
         String hint = Firewall.hint();
-        firewallLabel.setText(hint == null ? " " : "<html><body style='width:620px'>⚠ " + Style.escape(hint) + "</body></html>");
+        firewallLabel.setText(hint == null ? " " : "<html><body style='width:520px'>⚠ " + Style.escape(hint) + "</body></html>");
         if (opensField.getText().isBlank()) {
             LocalDateTime nextHour = LocalDateTime.now().withMinute(0).withSecond(0).withNano(0).plusHours(1);
             opensField.setText(nextHour.format(ImportService.WHEN));

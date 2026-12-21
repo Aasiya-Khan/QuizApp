@@ -40,6 +40,11 @@ public class HostServer {
         return app != null;
     }
 
+    // S10: what a phone types in its browser, e.g. http://10.69.126.103:8080 (the student page is at "/").
+    public static String phoneUrl(String ip) {
+        return "http://" + ip + ":" + PORT;
+    }
+
     // The addresses students can type, best first. 169.254.x.x ("no network found" addresses) are left out.
     public static List<String> addresses() {
         return ApiServerMain.lanAddresses().stream().filter(ip -> !ip.startsWith("169.254.")).toList();

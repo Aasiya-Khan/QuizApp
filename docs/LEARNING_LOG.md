@@ -531,3 +531,9 @@
   - `Date.now()` keeps running while the phone is locked (JavaScript timers don't), so on unlock (`visibilitychange`) the page checks the time at once.
   - `textContent` instead of HTML: text from the server is never turned into HTML, so a question containing `<script>` can't run (XSS).
 - **Learned:** Students can now open the server's address in their phone's browser and take the test there. The page remembers who is logged in, and the server remembers the answers and the time, so reloading or locking the phone loses nothing.
+
+## S10-03 · Host screen: the phone address in big text (21 Dec)
+- **Did:** the host screen now shows, in 40-pt text, the address phones open: `http://10.69.126.103:8080` (`HostServer.phoneUrl()`), and below it "Laptops with the QuizApp app: Join a class → Server IP 10.69.126.103". Other networks of the computer are listed as URLs too. The firewall hint was cut off on the right (Swing's HTML width isn't exact): narrowed so it wraps inside the window. Checked by rendering the host screen to an image. New `HostServerTest` (2). 107 pass.
+- **Why:** there's no QR code yet (S8 comes later), so students need an address they can read from across the room and type into the phone's browser.
+- **Notes:** `http://` must be typed on most phones: without it, the browser may search the web for "10.69.126.103:8080" instead of opening it. The student page is at `/`, so nothing after the port is needed.
+- **Learned:** The teacher's screen now shows the web address in big letters, so students can type it into their phone's browser and get the test page.
