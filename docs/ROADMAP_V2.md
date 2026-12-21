@@ -20,10 +20,13 @@ web dashboard, and the server, not the student's device, holds the correct answe
 | S5 | API foundation | v2.0-alpha1 | ☑ |
 | S6 | Student flow over HTTP | v2.0-alpha2 | ☑ |
 | S7 | Self-hosting (embedded H2, host mode, installer) | v2.0-beta1 | ☑ |
-| S8 | Join without an IP (QR code + LAN auto-discovery) | v2.0-beta2 | ☐ |
-| S9 | Teacher web dashboard | v2.0-beta3 | ☐ |
-| S10 | Students on phones (browser test page) | v2.0-rc1 | ☐ |
+| S10 | Students on phones (browser test page) | v2.0-beta2 | ☑ |
+| S8 | Join without an IP (QR code + LAN auto-discovery) | v2.0-beta3 | ☐ |
+| S9 | Teacher web dashboard | v2.0-rc1 | ☐ |
 | S11 | Live monitor (WebSockets) | v2.0 | ☐ |
+
+Order changed on 21 Dec: S10 was done before S8 and S9 (the table is in build order). The sprint names stay the same;
+the tags moved: S10 → `v2.0-beta2`, S8 → `v2.0-beta3`, S9 → `v2.0-rc1`, S11 → `v2.0`.
 
 ---
 
@@ -80,20 +83,20 @@ web dashboard, and the server, not the student's device, holds the correct answe
 - **How to test:** JUnit for hashing, CSV validation and H2 schema creation; install the `.dmg` and host with MySQL stopped;
   a second laptop joins over the hotspot; check the Release artifacts for secrets.
 
-## S8 · Join without an IP (QR code + LAN auto-discovery) → `v2.0-beta2`
+## S8 · Join without an IP (QR code + LAN auto-discovery) → `v2.0-beta3`
 - **Goal:** students find the class without typing an IP.
 - **Features:** a UDP broadcast every 2 s `{"app":"QuizApp","className":"...","ip":"...","port":8080}`; **Join a class** lists
-  the classes it finds (double-click to join) and keeps "Enter IP manually"; a QR code (ZXing) for `http://<ip>:<port>/`;
-  a simple welcome page at `/`; README firewall notes for UDP.
+  the classes it finds (double-click to join) and keeps "Enter IP manually"; a QR code (ZXing) for `http://<ip>:<port>/`,
+  which opens the S10 student page (already at `/`); README firewall notes for UDP.
 - **FR-IDs:**
   - FR-34 ☐ The host announces the class on the local network.
   - FR-35 ☐ The student picks the class from a list, with manual IP as a fallback.
   - FR-36 ☐ The host shows a QR code that opens the server's page.
 - **New concepts:** UDP vs TCP, broadcast, ports and firewalls, QR codes.
 - **How to test:** JUnit for encoding and decoding the broadcast message; host on the Mac, and the class appears on the
-  second laptop on the hotspot; the phone camera scans the QR and the welcome page opens.
+  second laptop on the hotspot; the phone camera scans the QR and the student page opens.
 
-## S9 · Teacher web dashboard → `v2.0-beta3`
+## S9 · Teacher web dashboard → `v2.0-rc1`
 - **Goal:** the teacher manages everything from a browser, and nobody uses SQL.
 - **Features:** `/teacher` (HTML + CSS + small JS with fetch, no framework); teacher login → HttpOnly session cookie,
   checked by `/api/teacher/*`; results per test with CSV export; tests: list / create / upload questions / edit window /
@@ -107,18 +110,25 @@ web dashboard, and the server, not the student's device, holds the correct answe
 - **How to test:** JUnit for teacher auth and the teacher service; open the dashboard on the Mac and on the phone over the
   hotspot; create a test, take it from the second laptop, and see the result appear.
 
-## S10 · Students on phones (browser test page) → `v2.0-rc1`
+## S10 · Students on phones (browser test page) → `v2.0-beta2`
 - **Goal:** a student takes a test on any phone with only a browser.
 - **Features:** a mobile-first page at `/`: login → test list with live countdowns → test → result (✓/✗ review); a countdown
   from the server deadline with auto-submit; a reload or phone lock restores the session and attempt (token in localStorage,
-  the server deadline is the truth); large tap targets; the QR code opens this page.
+  the server deadline is the truth); large tap targets. No QR code yet (S8 comes after S10): the host screen shows the
+  phone URL `http://<ip>:8080` in big text instead.
 - **FR-IDs:**
-  - FR-41 ☐ Students take tests in a phone browser.
-  - FR-42 ☐ A reload or lock does not lose the attempt or give extra time.
-  - FR-43 ☐ The page is usable on small screens.
+  - FR-41 ☑ Students take tests in a phone browser.
+  - FR-42 ☑ A reload or lock does not lose the attempt or give extra time.
+  - FR-43 ☑ The page is usable on small screens.
 - **New concepts:** responsive design, localStorage, client vs server time, idempotent requests.
-- **How to test:** JUnit for any new server logic; a manual checklist in the README; 2–3 phones on the hotspot scan the QR
-  and take the same test (one reloads mid-test); check the results on the dashboard.
+- **Decisions (S10):** the page saves all answers so far to the server after every tap (`PUT /api/attempts/{id}/answers`,
+  idempotent, refused after the deadline); a late Submit (a locked phone) marks the answers saved before the deadline,
+  while a late Submit with nothing saved (the desktop app) is still refused as in v1. One scrolling page of questions
+  (fewer taps than one question per screen). Plain HTML/CSS/JS served from the jar, no framework. Limits: saved answers and
+  tokens live in server memory (lost if hosting stops); with H2 the teacher sees results only from S9 on (MySQL:
+  `sql/results.sql`).
+- **How to test:** JUnit for any new server logic; a manual checklist in the README; 2–3 phones on the hotspot open the
+  URL from the host screen and take the same test (one reloads mid-test, one is locked until the time is up).
 
 ## S11 · Live monitor (WebSockets) → `v2.0`
 - **Goal:** the teacher sees the class progress live.

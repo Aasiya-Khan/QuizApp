@@ -1,7 +1,7 @@
 # QuizApp
 
-> **v2 in progress** (branch `v2`): an HTTP API, self-hosting without MySQL, joining by QR code or auto-discovery,
-> a teacher web dashboard, phone browsers and a live monitor. Plan and status: [docs/ROADMAP_V2.md](docs/ROADMAP_V2.md).
+> **v2 in progress** (branch `v2`): an HTTP API, self-hosting without MySQL, phone browsers (done), joining by QR code
+> or auto-discovery, a teacher web dashboard and a live monitor (next). Plan and status: [docs/ROADMAP_V2.md](docs/ROADMAP_V2.md).
 > v1.1 stays on `main`.
 
 Offline classroom test system. Students take timed multiple-choice quizzes on their laptops;
@@ -113,8 +113,7 @@ Token: send `Authorization: Bearer <token>` from the login answer. Errors are `{
 409 (already attempted, closed, time up), 500 (bug) or 503 (database not reachable).
 
 **4. Test from a phone (browser):** connect the phone to the same hotspot and open `http://<Mac IP>:8080/api/health`.
-(The quiz list now needs a login token, so a phone browser shows `{"error":"Please log in first."}` there; the phone
-test page comes in S10.)
+Since S10 the phone can also take the test: open `http://<Mac IP>:8080/` (see the S10 section below).
 
 **5. macOS firewall:** if the firewall is on, macOS asks "Allow incoming connections?" the first time the server starts:
 click **Allow**. Otherwise: System Preferences → Security & Privacy → Firewall → 🔒 → Firewall Options → **+** → add the
@@ -155,6 +154,37 @@ Run anyway**. Build the .dmg yourself: `bash packaging/build-mac.sh` → `target
 **Installers built by GitHub Actions** (`.github/workflows/installers.yml`): pushing a `v2.*` tag builds the two .dmg
 files and the .exe and attaches them to a GitHub Release. `packaging/check-no-secrets.sh` stops the build if a
 `db.properties`, password file or database file would end up inside.
+
+## v2: students on phones (S10, v2.0-beta2)
+
+Any phone with a browser can take a test: no app to install.
+
+- **Teacher:** Host a class. The host screen shows the phone address in big text, e.g. **`http://10.69.126.103:8080`**
+  (type the `http://` too; no QR code until S8).
+- **Student:** connect the phone to the same Wi-Fi or hotspot, open that address in Safari or Chrome, and log in with
+  the student ID → the test list counts down by itself → **Start** → tap an answer for each question (each tap is saved
+  on the server: "Saved ✓") → **Submit**, or wait: at 00:00 the page submits by itself → result with ✓/✗.
+- **Reload, locked phone, battery died:** open the page again (log in again if asked) and the same test continues, with
+  the answers saved so far. The time keeps running, so nobody gains time. If the time ran out while the phone was locked,
+  the answers saved before the deadline are marked.
+- **New request:** `PUT /api/attempts/{id}/answers` `{"answers":{"12":"B"}}` → `{"saved":1}` (token needed; refused
+  with 409 after the deadline). The start answer now also has `savedAnswers`.
+
+**Manual checklist (2–3 phones and a laptop on the hotspot)**
+1. Host a class on the Mac. Import the class list and a test that is open now with a duration of a few minutes.
+2. Phone 1 opens the address from the host screen. *Expect:* "Student login", no sideways scrolling, buttons easy to tap.
+3. Log in with a wrong ID. *Expect:* "Student ID not found". Then log in with a real ID. *Expect:* your name at the top,
+   the test with "Open · closes in …" counting down, and Start.
+4. Start, answer 2 questions. *Expect:* "2 / 10 answered", "Saved ✓", the timer counting down.
+5. Pull down to reload (or close the tab and open the address again). *Expect:* "Welcome back", the same questions in the
+   same order, your 2 answers still chosen, the timer **not** reset.
+6. Phone 2 starts the same test, answers a few, then locks the screen until the timer has passed 0:00 (wait one minute
+   more). Unlock. *Expect:* the result appears by itself; only the answers given before the time ran out are counted.
+7. Phone 1 submits. *Expect:* the score and a ✓/✗ review. Reload. *Expect:* the same result. Back to my tests →
+   "Done ✓", no Start button.
+8. The laptop with the QuizApp app joins with the Server IP shown under the address and takes the test too.
+9. Turn the hotspot off on a phone mid-test, tap an answer. *Expect:* "Not saved yet: will retry"; turn it back on →
+   "Saved ✓".
 
 ## Developer (IntelliJ)
 

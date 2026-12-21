@@ -537,3 +537,9 @@
 - **Why:** there's no QR code yet (S8 comes later), so students need an address they can read from across the room and type into the phone's browser.
 - **Notes:** `http://` must be typed on most phones: without it, the browser may search the web for "10.69.126.103:8080" instead of opening it. The student page is at `/`, so nothing after the port is needed.
 - **Learned:** The teacher's screen now shows the web address in big letters, so students can type it into their phone's browser and get the test page.
+
+## S10-04 · Sprint S10 done: README checklist, roadmap re-tagged, FR-41 … FR-43, tag v2.0-beta2 (21 Dec)
+- **Did:** README: new section "students on phones" (teacher, student, reload/lock, the new request) with a 9-step manual checklist for phones on the hotspot; the S5 phone note now points to the page. ROADMAP: S10 ☑ and FR-41 … FR-43 ☑; S10 was built before S8 and S9, so the tags moved (S10 → `v2.0-beta2`, S8 → `v2.0-beta3`, S9 → `v2.0-rc1`, S11 → `v2.0`; names unchanged); S8's QR code now opens the S10 page instead of a separate welcome page; S10 decisions and limits noted. Tag `v2.0-beta2` (the S7 workflow builds its installers).
+- **Why:** the sprint-end checklist.
+- **Notes:** limit: with the built-in H2 database the teacher can't see the class's results yet (no SQL tool, no dashboard): that is S9. Students see their own result on the phone.
+- **Learned:** I finished the phone sprint, wrote a checklist for testing it with real phones, and moved the later sprints' version numbers because I did this sprint earlier than planned.
