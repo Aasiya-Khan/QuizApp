@@ -81,13 +81,16 @@ class PhoneApiTest {
         assertEquals(200, get("/style.css").statusCode());
 
         assertEquals(404, get("/nothing-here").statusCode());
+        assertTrue(get("/teacher/").body().contains("Teacher login"), "S9: the dashboard page");
+        assertTrue(get("/teacher/teacher.js").body().contains("X-QuizApp"));
+        assertTrue(get("/teacher").body().contains("src=\"/teacher/teacher.js\""), "works without the / too");
         assertEquals(200, get("/api/health").statusCode(), "the API still works next to the page");
     }
 
     @Test
     void thePageNeverPutsServerTextIntoHtml() throws Exception {
         // Questions and names are shown with textContent, so "<script>" in a question stays plain text.
-        String js = get("/app.js").body();
+        String js = get("/app.js").body() + get("/teacher/teacher.js").body();
         assertTrue(!java.util.regex.Pattern.compile("\\.innerHTML\\s*\\+?=|insertAdjacentHTML|document\\.write")
                 .matcher(js).find(), "app.js must not turn text into HTML");
     }

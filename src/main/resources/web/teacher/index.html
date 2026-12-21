@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<!-- S9: the teacher dashboard. Opened from the host screen (or http://<ip>:8080/teacher/ on any device of the class
+     network). It only talks to /api/teacher/*, which needs the teacher login cookie. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QuizApp · Teacher</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/teacher/teacher.css">
+</head>
+<body>
+  <header class="bar">
+    <span class="brand">QuizApp · Teacher</span>
+    <span class="who"></span>
+    <button id="logout" class="link" hidden>Log out</button>
+  </header>
+
+  <main class="wide">
+    <section id="login-screen" hidden>
+      <h1>Teacher login</h1>
+      <form id="login-form">
+        <label for="password">Teacher password (the one you chose when you first hosted a class)</label>
+        <input id="password" type="password" autocomplete="current-password" required>
+        <button type="submit" class="primary">Log in</button>
+      </form>
+    </section>
+
+    <section id="app" hidden>
+      <nav class="tabs" role="tablist">
+        <button role="tab" data-tab="results" aria-selected="true">Results</button>
+        <button role="tab" data-tab="tests" aria-selected="false">Tests</button>
+        <button role="tab" data-tab="class" aria-selected="false">Class</button>
+      </nav>
+
+      <!-- Results -->
+      <div id="tab-results" class="tab">
+        <div class="row">
+          <label for="results-test">Test</label>
+          <select id="results-test"></select>
+          <a id="export-csv" class="button" href="#" download>Export CSV</a>
+        </div>
+        <p id="results-summary" class="muted"></p>
+        <div class="table-wrap"><table id="results-table">
+          <thead><tr><th>Student ID</th><th>Name</th><th>Score</th><th>%</th><th>Status</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table></div>
+      </div>
+
+      <!-- Tests -->
+      <div id="tab-tests" class="tab" hidden>
+        <div class="table-wrap"><table id="tests-table">
+          <thead><tr><th>Title</th><th>Topic</th><th>Opens</th><th>Closes</th><th>Minutes</th><th>Questions</th>
+            <th>Started / submitted</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table></div>
+
+        <h2 id="test-form-title">New test</h2>
+        <form id="test-form" class="grid">
+          <label>Title <input id="t-title" required maxlength="100"></label>
+          <label>Topic <input id="t-topic" maxlength="50"></label>
+          <label>Opens <input id="t-opens" type="datetime-local" required></label>
+          <label>Closes <input id="t-closes" type="datetime-local" required></label>
+          <label>Duration in minutes (999999 = no limit) <input id="t-duration" type="number" min="1" max="999999" value="30" required></label>
+          <label id="t-file-label">Questions CSV (question,option_a,option_b,option_c,option_d,correct)
+            <input id="t-file" type="file" accept=".csv,text/csv"></label>
+          <div class="buttons">
+            <button type="submit" class="primary" id="t-save">Create test</button>
+            <button type="button" class="secondary" id="t-cancel" hidden>Cancel editing</button>
+          </div>
+        </form>
+        <input id="questions-file" type="file" accept=".csv,text/csv" hidden>
+      </div>
+
+      <!-- Class -->
+      <div id="tab-class" class="tab" hidden>
+        <form id="student-form" class="row">
+          <input id="s-id" placeholder="Student ID" required maxlength="20" aria-label="Student ID">
+          <input id="s-name" placeholder="Name" required maxlength="100" aria-label="Name">
+          <button type="submit" class="secondary">Add student</button>
+          <label class="button">Import class list (CSV)…<input id="class-file" type="file" accept=".csv,text/csv" hidden></label>
+        </form>
+        <p id="class-summary" class="muted"></p>
+        <div class="table-wrap"><table id="class-table">
+          <thead><tr><th>Student ID</th><th>Name</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <p id="notice" class="notice" role="alert" hidden></p>
+  </main>
+
+  <script src="/teacher/teacher.js"></script>
+</body>
+</html>

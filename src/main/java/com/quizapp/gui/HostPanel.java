@@ -18,6 +18,7 @@ import javax.swing.JTextField;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.BorderLayout;
 import java.awt.Component;
+import java.awt.Desktop;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridBagConstraints;
@@ -25,6 +26,7 @@ import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.awt.event.ActionListener;
 import java.io.File;
+import java.net.URI;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -107,8 +109,9 @@ class HostPanel extends JPanel {
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         JButton classButton = new JButton("Import class list (CSV)…");
         JButton testButton = new JButton("Import a test (CSV)…");
+        JButton dashboardButton = new JButton("Open teacher dashboard");   // S9: results, tests, class in the browser
         JButton stopButton = new JButton("Stop hosting");
-        for (JButton b : List.of(classButton, testButton, stopButton)) {
+        for (JButton b : List.of(dashboardButton, classButton, testButton, stopButton)) {
             b.setFont(Style.BODY);
             buttons.add(b);
             buttons.add(Box.createHorizontalStrut(10));
@@ -118,6 +121,7 @@ class HostPanel extends JPanel {
         classButton.addActionListener(e -> importClassList());
         testButton.addActionListener(e -> importTest());
         stopButton.addActionListener(e -> frame.stopHosting());
+        dashboardButton.addActionListener(e -> openDashboard());
     }
 
     // Called when hosting starts: fills in the addresses, database and hint.
@@ -212,6 +216,16 @@ class HostPanel extends JPanel {
                     testFile = null;
                     refreshSummary();
                 });
+    }
+
+    // Opens http://localhost:8080/teacher/ in the computer's normal web browser.
+    private void openDashboard() {
+        String url = "http://localhost:" + HostServer.PORT + "/teacher/";
+        try {
+            Desktop.getDesktop().browse(URI.create(url));
+        } catch (Exception e) {
+            frame.showError("Please open " + url + " in your web browser.");
+        }
     }
 
     private File chooseCsv(String title) {

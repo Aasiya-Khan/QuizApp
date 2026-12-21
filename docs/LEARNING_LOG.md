@@ -587,3 +587,17 @@
   - **CSV injection:** a name like `=HYPERLINK(...)` would run as a formula in Excel; cells starting with `= + - @` get a leading `'`. The file starts with a BOM so Excel reads ü and é correctly.
   - **Limit:** plain HTTP: on the classroom network the password could be read by someone sniffing the Wi-Fi. HTTPS would need a certificate; use the dashboard on the host computer (`localhost`) when in doubt.
 - **Learned:** The server now has teacher-only pages behind a password. After logging in, the browser keeps a secret cookie that scripts can't read, and with it the teacher can see results, change tests and manage the class list.
+
+## S9-02 · The teacher dashboard page `/teacher` + "Open teacher dashboard" (21 Dec)
+- **Did:**
+  - New `web/teacher/` (`index.html`, `teacher.css`, `teacher.js`; shares `/style.css` with the phone page; absolute links so `/teacher` and `/teacher/` both work). Login with the teacher password → three tabs:
+    - **Results:** choose a test → table (student ID, name, score, %, "Submitted 14:41" / "Writing… (started 14:41)"), "2 started · 1 submitted · class average 0%", refreshed every 10 s, **Export CSV**, **Reset** per row (asks first).
+    - **Tests:** table (title, topic, window, minutes, questions, started / submitted) with **Edit** (fills the form), **New questions…** (CSV, refused once someone started), **Delete** (asks first, says how many results go too); form "New test" with date-time pickers and the questions CSV.
+    - **Class:** add a student, import a class CSV, **Remove** (asks first).
+  - Host screen: **Open teacher dashboard** opens `http://localhost:8080/teacher/` in the normal browser.
+  - `PhoneApiTest`: the dashboard files are served and contain no HTML-writing code. 127 pass.
+  - **Real browser test** (headless Chrome, 1200 px and phone size, server on the LAN IP): 18 checks passed: wrong password → message; the cookie is invisible to `document.cookie` (HttpOnly); class CSV with `"Khan, Omar"` imported; add / remove a student; test created from the form + CSV (10 questions); edited (25 minutes); a student submits and another starts over the API → both rows with the right status; CSV export with the quoted name; reset; delete; fits a phone; after logout the API says 401.
+  - Bug found by that test and fixed: a **wrong password showed no message**, because the page hid every 401 (meant for "session expired → login screen"). Now only the session-expired case is silent.
+- **Why:** FR-37 … FR-40 in a browser: on the host computer or any device on the class network.
+- **Notes:** a `<input type="datetime-local">` gives `2026-12-22T09:00`; the page swaps the `T` for a space, the format the server's checks expect. `FileReader` reads the chosen CSV file in the browser, and the text is sent as JSON (no file upload format needed).
+- **Learned:** The teacher can now open a web page, log in, and see every student's result, export them, fix tests and manage the class, without SQL. Testing it in a real browser found a bug where a wrong password showed no message.
