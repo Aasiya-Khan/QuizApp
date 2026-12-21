@@ -1,5 +1,8 @@
 package com.quizapp.api;
 
+import com.quizapp.model.Quiz;
+import com.quizapp.model.QuizStatus;
+import com.quizapp.service.QuizException;
 import com.quizapp.service.QuizService;
 import io.javalin.Javalin;
 
@@ -30,7 +33,20 @@ public class ApiServerMain {
     static Javalin createApp(QuizService service) {
         return Javalin.create(config -> {
             config.routes.get("/api/health", ctx -> ctx.json(Map.of("status", "ok")));
+            config.routes.get("/api/quizzes", ctx -> ctx.json(quizList(service)));
         });
+    }
+
+    // All quizzes with their status. The Service asks MySQL for NOW() once and decides each status,
+    // exactly like the desktop app's quiz list; this layer only puts the answer into DTOs.
+    static List<QuizDto> quizList(QuizService service) throws QuizException {
+        List<Quiz> quizzes = service.listQuizzes();
+        List<QuizStatus> statuses = service.statusesOf(quizzes);
+        List<QuizDto> result = new ArrayList<>();
+        for (int i = 0; i < quizzes.size(); i++) {
+            result.add(QuizDto.from(quizzes.get(i), statuses.get(i)));
+        }
+        return result;
     }
 
     // Prints the URLs other devices on the same network can use, e.g. http://10.82.134.103:8080/api/health

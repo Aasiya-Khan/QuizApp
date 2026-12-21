@@ -341,3 +341,15 @@
   - `ctx.json(Map.of("status","ok"))`: Jackson turns the Java map into the text `{"status":"ok"}`.
   - Javalin 7 needs Java 17 (it runs on Jetty 12), the same version this project already uses.
 - **Learned:** The API server is a new front door to the same kitchen: it listens on port 8080 and answers web requests with JSON. Listening on 0.0.0.0 lets other devices on the hotspot reach it, not just this Mac.
+
+## S5-02 · GET /api/quizzes with a DTO (21 Dec)
+- **Did:** new `api/QuizDto` (record: id, title, topic, opens_at, closes_at, duration_minutes, status). `GET /api/quizzes` uses the **existing** `QuizService.listQuizzes()` and `statusesOf()` (one `SELECT NOW()` on the server), then turns each quiz into a `QuizDto`. Status words: OPEN / UPCOMING / CLOSED. New `QuizDtoTest` (4 tests: field mapping, status words, exact JSON, list with a fake server clock). 53 tests pass.
+- **Why:** other devices need the quiz list, but must never receive the questions or the correct answers.
+- **Layers:** API (`ApiServerMain.quizList`) → Service (`listQuizzes`, `statusesOf` decide everything) → DAO (`QuizDAO`, `TimeDAO`) → MySQL `quizapp_v2`. The API only repackages; no rule lives there.
+- **Notes:**
+  - **DTO = an envelope with only the allowed fields.** The model `Quiz` stays as it is; the DTO decides what goes over the network. Questions are not in it, so they can't leak.
+  - **record:** `record QuizDto(int id, ...)` writes the final fields, constructor and getters (`dto.id()`) for us.
+  - `@JsonProperty("opens_at")`: the Java name stays `opensAt`, the JSON name is `opens_at`.
+  - Times are sent as text `2026-12-21T10:00:00` (ISO 8601) with a fixed pattern, so seconds are always shown.
+  - The test builds a real `QuizService` with fake DAOs (anonymous subclasses), so no MySQL and no server are needed.
+- **Learned:** The API puts each quiz into a small "envelope" (the DTO) that only has the fields students may see. The Service still decides open, upcoming or closed with the server's clock; the API just copies the answer into the envelope.
