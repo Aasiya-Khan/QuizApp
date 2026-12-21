@@ -622,3 +622,16 @@
   - **Why a heartbeat:** HTTP has no "connected" state: between requests the server can't tell a student who is thinking from one whose battery died. A small request every 10 s means: 30 s of silence = really gone.
   - **Why Origin is checked:** a browser sends cookies with a WebSocket too, and WebSockets aren't protected by the usual same-site rules, so another website could otherwise open one in the teacher's browser ("cross-site WebSocket hijacking").
 - **Learned:** The server now keeps track of who is logged in, writing, gone quiet or finished, and pushes every change straight to the teacher's page over a connection that stays open. Students' pages say "still here" every 10 seconds so the server can tell when someone disconnects.
+
+## S11-02 · The Live tab: pushed updates, ticking time left, automatic reconnect (21 Dec)
+- **Did:**
+  - Dashboard: new **Live** tab: choose a test → "● Live", counters ("1 writing · 1 disconnected · 0 submitted · 0 time up · 0 logged in · 1 not started") and one row per student of the class: status (Not started / Logged in / Writing / Disconnected / Time up / Submitted, in colour + words), time left (counted every second from the server's deadline), answered (phone autosave), score.
+  - It opens `ws://<host>/ws/teacher`; **on every (re)connect it first loads the snapshot**, then applies each pushed event to its row. If the connection drops: "Connection lost · reconnecting in 1 s…", then 2, 4, 8, 10, 10 … s (backoff), and the snapshot again, so events missed while it was down don't matter. A 4401 close (teacher login ran out) goes to the login screen. Closing the tab stops it.
+  - **Real browser test** (headless Chrome, server on the LAN IP, 3 students acting over HTTP like phones): 12 checks passed: S101 log in → "Logged in" and start → "Writing 20:00", without any reload; time left ticks; S102's 2 autosaved answers appear; **S102 silent 36 s → "Disconnected"** while S101 (heartbeats) stays "Writing"; S102's heartbeat → "Writing"; **the teacher's socket is closed, S101 submits meanwhile → after the automatic reconnect the row shows "Submitted 0 / 10"**; counters right.
+  - Fixed after that test: the counter line used the long status label ("0 time up · not submitted"); counters now have their own short words. Time left may show 20:01 at the very start (server time is sent in whole seconds; ±1 s).
+- **Why:** FR-44 (status live) and FR-45 (the live view recovers after a dropped connection).
+- **Notes:**
+  - **Snapshot + events** is the standard way to keep two copies of the state in sync: a full copy when (re)connecting, small changes afterwards. Missing an event is never a problem because the next snapshot repairs it.
+  - **Exponential backoff:** when the server is gone, retrying every 100 ms from 30 laptops would only add load; doubling the wait (up to 10 s) is gentle and still quick.
+  - The page uses `location.host`, so the same code works on `localhost` and on the LAN IP.
+- **Learned:** The teacher's Live page shows every student's status and time left, and it changes by itself the moment a student does something. If the connection breaks, it reconnects on its own and reloads everything, so nothing is missed.

@@ -27,4 +27,9 @@ td.num { font-variant-numeric: tabular-nums; }
 .status-live { color: #a15c00; font-weight: 700; }
 .status-done { color: #1b7f3b; font-weight: 700; }
 .status-off { color: #b3261e; font-weight: 700; }
+.status-muted { color: #5b6670; }
+.connection { font-weight: 700; font-size: 15px; }
+.connection.ok { color: #1b7f3b; }
+.connection.lost { color: #b3261e; }
+.counters { font-weight: 600; }
 h2 { margin-top: 28px; }

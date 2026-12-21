@@ -80,6 +80,7 @@ const fromInput = (s) => s.replace('T', ' ');
 
 function showLogin() {
   stopRefresh();
+  closeLive();
   $('app').hidden = true;
   $('logout').hidden = true;
   $('login-screen').hidden = false;
@@ -119,16 +120,164 @@ document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('cli
 function openTab(name) {
   currentTab = name;
   stopRefresh();
+  closeLive();
   document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
   document.querySelectorAll('.tab').forEach((t) => { t.hidden = t.id !== 'tab-' + name; });
   if (name === 'results') {
     run(loadResultsTab);
     refreshTimer = setInterval(() => run(loadResults), 10000);   // new submissions appear by themselves
+  } else if (name === 'live') {
+    run(openLive);
   } else if (name === 'tests') {
     run(loadTests);
   } else if (name === 'class') {
     run(loadClass);
   }
+}
+
+// ---------- live (S11) ----------
+// The Live tab keeps a WebSocket open; the server pushes an event whenever a student logs in, starts, answers,
+// submits or goes silent. On (re)connect the page loads the full snapshot first, so nothing missed while the
+// connection was down is lost. Time left is counted here every second from the server's deadline.
+
+let live = null;          // { quizId, offset, rows: [...] }  (offset = server time - this computer's time)
+let socket = null;
+let wantLive = false;     // false when the tab is closed: then a closed socket is not reopened
+let reconnectDelay = 1000;
+let reconnectTimer = null;
+let liveTicker = null;
+
+const LIVE_STATUS = {
+  NOT_STARTED: ['Not started', 'status-muted'], LOGGED_IN: ['Logged in', 'status-muted'],
+  WRITING: ['Writing', 'status-live'], DISCONNECTED: ['Disconnected', 'status-off'],
+  TIME_UP: ['Time up · not submitted', 'status-off'], SUBMITTED: ['Submitted', 'status-done']
+};
+
+function parseServerTime(text) {
+  const m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)/.exec(text);
+  return new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]).getTime();
+}
+
+async function openLive() {
+  wantLive = true;
+  tests = await api('GET', '/api/teacher/quizzes');
+  const select = $('live-test');
+  const keep = select.value;
+  select.replaceChildren();
+  for (const t of tests) {
+    const o = document.createElement('option');
+    o.value = t.id;
+    o.textContent = t.title + (t.topic ? ' (' + t.topic + ')' : '');
+    select.append(o);
+  }
+  if (keep && tests.some((t) => String(t.id) === keep)) select.value = keep;
+  if (!select.value) {
+    $('live-counters').textContent = 'No tests yet: create one in the Tests tab.';
+    return;
+  }
+  connectSocket();
+  liveTicker = setInterval(renderLive, 1000);
+}
+
+function closeLive() {
+  wantLive = false;
+  clearTimeout(reconnectTimer);
+  clearInterval(liveTicker);
+  liveTicker = null;
+  if (socket) { socket.onclose = null; socket.close(); socket = null; }
+}
+
+$('live-test').addEventListener('change', () => run(loadLiveSnapshot));
+
+function setConnection(text, ok) {
+  $('live-connection').textContent = text;
+  $('live-connection').className = 'connection ' + (ok ? 'ok' : 'lost');
+}
+
+function connectSocket() {
+  if (!wantLive) return;
+  const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws/teacher');
+  socket = ws;
+  ws.onopen = () => {
+    reconnectDelay = 1000;
+    setConnection('● Live', true);
+    run(loadLiveSnapshot);   // the full state first: events from now on keep it up to date
+  };
+  ws.onmessage = (m) => applyEvent(JSON.parse(m.data));
+  ws.onclose = (e) => {
+    if (socket !== ws) return;
+    socket = null;
+    if (e.code === 4401) { showLogin(); return; }   // the teacher login ran out
+    if (!wantLive) return;
+    setConnection('Connection lost · reconnecting in ' + Math.round(reconnectDelay / 1000) + ' s…', false);
+    reconnectTimer = setTimeout(connectSocket, reconnectDelay);
+    reconnectDelay = Math.min(reconnectDelay * 2, 10000);   // 1, 2, 4, 8, 10, 10 … seconds
+  };
+}
+
+async function loadLiveSnapshot() {
+  const id = $('live-test').value;
+  if (!id) return;
+  const s = await api('GET', '/api/teacher/quizzes/' + id + '/live');
+  live = { quizId: s.quizId, offset: parseServerTime(s.serverNow) - Date.now(), rows: s.rows };
+  renderLive();
+}
+
+function applyEvent(ev) {
+  if (!live) return;
+  const row = live.rows.find((r) => r.studentId === ev.studentId);
+  if (!row) {                             // e.g. a student added to the class after the snapshot
+    if (ev.quizId === live.quizId) run(loadLiveSnapshot);
+    return;
+  }
+  if (ev.type === 'loggedIn') {
+    if (row.status === 'NOT_STARTED') row.status = 'LOGGED_IN';
+  } else if (ev.quizId !== live.quizId) {
+    return;                               // about another test
+  } else if (ev.type === 'started') {
+    Object.assign(row, { status: 'WRITING', attemptId: ev.attemptId, deadline: ev.deadline,
+                         answered: row.answered || 0, score: null, total: null });
+  } else if (ev.type === 'answered') {
+    row.answered = ev.answered;
+  } else if (ev.type === 'submitted') {
+    Object.assign(row, { status: 'SUBMITTED', score: ev.score, total: ev.total, answered: null });
+  } else if (ev.type === 'disconnected') {
+    if (row.status === 'WRITING') row.status = 'DISCONNECTED';
+  } else if (ev.type === 'reconnected') {
+    if (row.status === 'DISCONNECTED') row.status = 'WRITING';
+  }
+  renderLive();
+}
+
+function formatLeft(ms) {
+  const t = Math.max(0, Math.ceil(ms / 1000));
+  const two = (n) => String(n).padStart(2, '0');
+  return t >= 3600 ? Math.floor(t / 3600) + ':' + two(Math.floor(t % 3600 / 60)) + ':' + two(t % 60)
+                   : two(Math.floor(t / 60)) + ':' + two(t % 60);
+}
+
+function renderLive() {
+  if (!live || currentTab !== 'live') return;
+  const now = Date.now() + live.offset;
+  const counts = {};
+  const body = $('live-table').tBodies[0];
+  body.replaceChildren();
+  for (const r of live.rows) {
+    let status = r.status;
+    const left = r.deadline ? parseServerTime(r.deadline) - now : null;
+    if ((status === 'WRITING' || status === 'DISCONNECTED') && left !== null && left < -30000) status = 'TIME_UP';
+    counts[status] = (counts[status] || 0) + 1;
+    const [label, cls] = LIVE_STATUS[status];
+    const tr = document.createElement('tr');
+    tr.append(td(r.studentId), td(r.name), td(label, cls),
+      td(status === 'WRITING' || status === 'DISCONNECTED' ? formatLeft(left) : '', 'num'),
+      td(r.answered === null || r.answered === undefined ? '' : r.answered, 'num'),
+      td(r.score === null || r.score === undefined ? '' : r.score + ' / ' + r.total, 'num'));
+    body.append(tr);
+  }
+  const names = { WRITING: 'writing', DISCONNECTED: 'disconnected', SUBMITTED: 'submitted', TIME_UP: 'time up',
+                  LOGGED_IN: 'logged in', NOT_STARTED: 'not started' };
+  $('live-counters').textContent = Object.keys(names).map((k) => (counts[k] || 0) + ' ' + names[k]).join(' · ');
 }
 
 // ---------- results ----------

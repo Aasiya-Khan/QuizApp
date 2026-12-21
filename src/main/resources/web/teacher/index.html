@@ -28,10 +28,25 @@
 
     <section id="app" hidden>
       <nav class="tabs" role="tablist">
+        <button role="tab" data-tab="live" aria-selected="false">Live</button>
         <button role="tab" data-tab="results" aria-selected="true">Results</button>
         <button role="tab" data-tab="tests" aria-selected="false">Tests</button>
         <button role="tab" data-tab="class" aria-selected="false">Class</button>
       </nav>
+
+      <!-- Live (S11): who is writing right now, pushed over a WebSocket -->
+      <div id="tab-live" class="tab" hidden>
+        <div class="row">
+          <label for="live-test">Test</label>
+          <select id="live-test"></select>
+          <span id="live-connection" class="connection" role="status"></span>
+        </div>
+        <p id="live-counters" class="counters"></p>
+        <div class="table-wrap"><table id="live-table">
+          <thead><tr><th>Student ID</th><th>Name</th><th>Status</th><th>Time left</th><th>Answered</th><th>Score</th></tr></thead>
+          <tbody></tbody>
+        </table></div>
+      </div>
 
       <!-- Results -->
       <div id="tab-results" class="tab">
