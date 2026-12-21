@@ -70,6 +70,8 @@ Empty options are not caught either, so check the CSV before importing.
 
 ## Student laptop
 
+> v1.1 setup. In v2 (above) the student laptop needs only `quizapp.jar`, no `db.properties`.
+
 Needs Java 17 or newer. Put these two files in one folder:
 - `quizapp.jar`: built with `mvn package` (IntelliJ: Maven panel → Lifecycle → package), found in `target/`
 - `db.properties`: copied from `db.properties.example`, with `db.user=student` and the student password
@@ -80,26 +82,48 @@ java -jar quizapp.jar
 ```
 Type the teacher's IP in **Server IP**, then your student ID.
 
-## v2: HTTP API server (S5, in progress)
+## v2: server and student app over HTTP (S5–S6, in progress)
 
-The teacher's Mac runs a small web server that answers JSON. Other devices on the same network (hotspot) can reach it.
-It uses the database **quizapp_v2** (create it with `sql/schema.sql` + `sql/seed.sql`); the v1 database `quizapp` is never touched.
+In v2 only the **teacher's Mac** talks to MySQL (database **quizapp_v2**, made with `sql/schema.sql` + `sql/seed.sql`;
+the v1 database `quizapp` is never touched). Students' laptops talk HTTP to the Mac and need **no database password**.
 
-- **Start it:** IntelliJ → run `com.quizapp.api.ApiServerMain`, or from a folder that has the server's `db.properties`:
-  `java -cp quizapp.jar com.quizapp.api.ApiServerMain`. It prints the URLs to use; Ctrl+C stops it.
-- **Endpoints:**
-  | Request | Answer |
-  |---|---|
-  | `GET /api/health` | `{"status":"ok"}` |
-  | `GET /api/quizzes` | `[{"id":1,"title":"…","topic":"…","opens_at":"2026-12-21T09:03:12","closes_at":"…","duration_minutes":30,"status":"OPEN"}, …]` (status OPEN / UPCOMING / CLOSED by the server's clock; never questions or answers) |
-  | anything wrong | `{"error":"…"}` with 400 (rule), 404 (unknown URL), 500 (bug) or 503 (database not reachable) |
-- **From a phone:** connect the phone to the Mac's hotspot (or the Mac to the phone's hotspot), find the Mac's IP with
-  `ipconfig getifaddr en0` (or read it from the server window) and open `http://<IP>:8080/api/quizzes` in the phone's browser.
-- **macOS firewall:** if the firewall is on, macOS asks "Allow incoming connections?" the first time the server starts: click
-  **Allow**. Otherwise: System Preferences → Security & Privacy → Firewall → 🔒 → Firewall Options → **+** → add the `java`
-  you start the server with (find it with `/usr/libexec/java_home`, then `bin/java`) → "Allow incoming connections".
-  (macOS 13+: System Settings → Network → Firewall → Options.)
-- The desktop app (`java -jar quizapp.jar`) is unchanged and still talks to MySQL directly until S6.
+**1. Teacher's Mac: start the server**
+- IntelliJ → run `com.quizapp.api.ApiServerMain`, or from a folder that has the server's `db.properties` (root/server
+  account, never given to students): `java -cp quizapp.jar com.quizapp.api.ApiServerMain`.
+- It prints the address students type, e.g. `Other devices: http://10.82.134.103:8080/api/health (students type 10.82.134.103 as Server IP)`. Ctrl+C stops it.
+
+**2. Student laptop: run the app**
+- Needs Java 17+ and only `quizapp.jar` (no `db.properties` any more). Same Wi-Fi or hotspot as the Mac.
+- `java -jar quizapp.jar` → **Server IP**: the Mac's IP (port 8080 is added; `IP:port` also works) → student ID.
+- Everything else looks like v1.1; the server now checks the rules and marks the answers.
+
+**3. Endpoints**
+| Request | Needs token | Answer |
+|---|---|---|
+| `GET /api/health` | no | `{"status":"ok"}` |
+| `GET /api/time` | no | `{"now":"2026-12-21T10:00:00"}` (server clock) |
+| `POST /api/login` `{"studentId":"126M1H001"}` | no | `{"token":"…","studentId":"…","name":"…"}` |
+| `GET /api/quizzes` | yes | list: id, title, topic, opens_at, closes_at, duration_minutes, status (OPEN / UPCOMING / CLOSED), alreadyAttempted |
+| `POST /api/quizzes/{id}/start` | yes | attemptId, quiz, deadline, serverNow, questions (shuffled, **no correct answers**) |
+| `POST /api/attempts/{id}/submit` `{"answers":{"12":"B"}}` | yes | score, total, percent, message, review ✓/✗ (correct answers only after the quiz closes) |
+| `GET /api/attempts/{id}/result` | yes | the same result again |
+
+Token: send `Authorization: Bearer <token>` from the login answer. Errors are `{"error":"…"}` with 400 (bad request),
+401 (not logged in), 403 (not allowed, e.g. not open yet or someone else's attempt), 404 (not found),
+409 (already attempted, closed, time up), 500 (bug) or 503 (database not reachable).
+
+**4. Test from a phone (browser):** connect the phone to the same hotspot and open `http://<Mac IP>:8080/api/health`.
+(The quiz list now needs a login token, so a phone browser shows `{"error":"Please log in first."}` there; the phone
+test page comes in S10.)
+
+**5. macOS firewall:** if the firewall is on, macOS asks "Allow incoming connections?" the first time the server starts:
+click **Allow**. Otherwise: System Preferences → Security & Privacy → Firewall → 🔒 → Firewall Options → **+** → add the
+`java` you start the server with (`/usr/libexec/java_home` + `/bin/java`) → "Allow incoming connections".
+(macOS 13+: System Settings → Network → Firewall → Options.)
+
+**Limits (S6):** logins and submitted answers are kept in the server's memory. If the server restarts, students log in
+again and press Start: the attempt continues with its original deadline. A result submitted before the restart can't be
+reopened (the score is safe in MySQL). A late starter's deadline is still capped at the closing time, as in v1.
 
 ## Developer (IntelliJ)
 

@@ -404,3 +404,9 @@
   - `FAIL_ON_UNKNOWN_PROPERTIES = false`: if a newer server adds a JSON field, an older app ignores it instead of crashing.
   - Port `0` in a test = "give me any free port", so the test never clashes with a running server.
 - **Learned:** The desktop app now sends its questions to the server over the network instead of opening the database itself. Because the new helper has the same method names as before, the screens stayed the same.
+
+## S6-04 · Sprint S6 done: no password in the student jar, README, roadmap, tag v2.0-alpha2 (21 Dec)
+- **Did:** proved the student side needs no database credentials: `quizapp.jar` has **0** `db.properties` entries, and **0** files inside it contain the server's database password (searched every unpacked file; the password was never printed). Ran the student flow with only `quizapp.jar` in an empty folder against the server on the Mac's LAN IP: login, quiz list, start (10 shuffled questions, deadline), submit (1/10, "answers shown after 4 Jan"), start again → 409. README: v2 section rewritten (server, student laptop, endpoints, codes, phone, firewall, limits). ROADMAP: S6 and FR-24 … FR-28 ☑, decisions noted. Tag `v2.0-alpha2`.
+- **Why:** "the student app holds no database password" is a requirement (FR-28), so it needs proof, not just a promise.
+- **Notes:** `jndi.properties` in the jar comes from Jetty (web server settings, no secrets). The jar still contains the DAO and MySQL driver classes (the same jar is also the server), but without the password they can't log in to MySQL; and the `student` MySQL account is no longer needed by v2.
+- **Learned:** I checked the finished app file to make sure the database password is not hidden anywhere inside it. Students now only need the app and the teacher's IP; the server is the only one that can open the database.

@@ -18,7 +18,7 @@ web dashboard, and the server, not the student's device, holds the correct answe
 | Sprint | Name | Tag | Status |
 |---|---|---|---|
 | S5 | API foundation | v2.0-alpha1 | ☑ |
-| S6 | Student flow over HTTP | v2.0-alpha2 | ☐ |
+| S6 | Student flow over HTTP | v2.0-alpha2 | ☑ |
 | S7 | Self-hosting (embedded H2, host mode, installer) | v2.0-beta1 | ☐ |
 | S8 | Join without an IP (QR code + LAN auto-discovery) | v2.0-beta2 | ☐ |
 | S9 | Teacher web dashboard | v2.0-beta3 | ☐ |
@@ -48,12 +48,16 @@ web dashboard, and the server, not the student's device, holds the correct answe
   `GET /api/attempts/{id}/result`; status codes 401 / 403 / 404 / 409. Desktop `ApiClient` (HttpClient + Jackson);
   the GUI switches from DAOs to the API; the student jar contains no database password.
 - **FR-IDs:**
-  - FR-24 ☐ The student logs in with a student ID and gets a session token.
-  - FR-25 ☐ The student starts a quiz over HTTP, and all v1 rules are still enforced by the server.
-  - FR-26 ☐ Marking happens on the server. Correct answers never reach the client before the window closes.
-  - FR-27 ☐ A student can reopen their result.
-  - FR-28 ☐ The student app holds no database credentials.
+  - FR-24 ☑ The student logs in with a student ID and gets a session token.
+  - FR-25 ☑ The student starts a quiz over HTTP, and all v1 rules are still enforced by the server.
+  - FR-26 ☑ Marking happens on the server. Correct answers never reach the client before the window closes.
+  - FR-27 ☑ A student can reopen their result.
+  - FR-28 ☑ The student app holds no database credentials.
 - **New concepts:** authentication tokens, HTTP status codes, a client–server split, why marking on the client is unsafe.
+- **Decisions and limits (S6):** a late starter's deadline stays capped at `closes_at` (v1 rule), so nobody is still
+  writing while the correct answers are visible. Tokens and submitted answers live in server memory: after a restart students
+  log in and press Start again (the attempt resumes); reopening a result from before a restart would need an answers table
+  (later, if needed).
 - **How to test:** JUnit for login, start rules, scoring and the hidden-answers rule; run the server and the app on the Mac;
   then a second laptop on the hotspot logs in with the Mac's IP; list the jar's contents to show there is no `db.properties`.
 
