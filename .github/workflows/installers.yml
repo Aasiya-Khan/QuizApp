@@ -1,0 +1,101 @@
+# Builds the installers on GitHub's computers (CI/CD) and, for a v2.* tag, attaches them to a GitHub Release.
+#   macOS: QuizApp-<tag>-macos-intel.dmg and -macos-arm64.dmg (Intel Macs and Apple-silicon Macs need different Java)
+#   Windows: QuizApp-<tag>-windows.exe
+# Every installer bundles its own Java. No secrets are used to BUILD: db.properties is git-ignored, so it is not even
+# on these computers, and packaging/check-no-secrets.sh fails the build if a secret file or setting is found.
+# The only token (github.token, made by GitHub for this run) is given to the last job, which only uploads the files.
+name: Installers
+
+on:
+  push:
+    tags: ['v2.*']
+    # also build (without a release) when the packaging changes on branch v2, to test it before tagging
+    branches: [v2]
+    paths: ['packaging/**', '.github/workflows/installers.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read   # the build jobs can only read the code
+
+jobs:
+  mac:
+    strategy:
+      matrix:
+        include:
+          - runner: macos-15-intel
+            arch: intel
+          - runner: macos-15
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false   # don't keep any token in .git on the build computer
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Version number from the tag (v2.0-beta1 -> 2.0)
+        run: bash packaging/version.sh >> "$GITHUB_ENV"
+      - name: Build the .dmg (tests run, secrets checked)
+        run: bash packaging/build-mac.sh "$APP_VERSION"
+      - name: Name it after the tag
+        run: mv target/installer/*.dmg "target/installer/QuizApp-${{ github.ref_name }}-macos-${{ matrix.arch }}.dmg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-${{ matrix.arch }}
+          path: target/installer/*.dmg
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-2025   # has the WiX Toolset 3.14 that jpackage needs for an .exe
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Version number from the tag
+        run: bash packaging/version.sh >> "$GITHUB_ENV"
+      - name: Build the .exe (tests run, secrets checked)
+        run: bash packaging/build-windows.sh "$APP_VERSION"
+      - name: Name it after the tag
+        run: mv target/installer/*.exe "target/installer/QuizApp-${{ github.ref_name }}-windows.exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: target/installer/*.exe
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v2.')
+    needs: [mac, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # only this job may create the Release
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: installers
+          merge-multiple: true
+      - name: Create the GitHub Release and attach the installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          ls -lh installers
+          PRE=""
+          if [[ "$TAG" == *-* ]]; then PRE="--prerelease"; fi   # v2.0-beta1 is a test version
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" installers/* --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" installers/* $PRE --repo "$GITHUB_REPOSITORY" --title "QuizApp $TAG" \
+              --notes "Installers with Java included. macOS: Intel or Apple silicon (arm64) .dmg. Windows: .exe. The apps are not signed: on a Mac right-click QuizApp → Open the first time; on Windows click More info → Run anyway."
+          fi

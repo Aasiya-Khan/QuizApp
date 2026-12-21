@@ -476,3 +476,19 @@
   - Imports on the host screen go straight to the Service (same computer, same app), not over HTTP. A teacher web dashboard over HTTP comes in S9.
   - The password check runs in the background because 600 000 PBKDF2 rounds take about half a second.
 - **Learned:** When the app opens I can choose to host or to join. If I host, it asks for my teacher password, starts the server inside the app and shows my IP address in big letters, so students know what to type.
+
+## S7-05 · Installers: jpackage .dmg with Java inside, GitHub Actions for .dmg + .exe, secret check (21 Dec)
+- **Did:**
+  - New `packaging/build-mac.sh`: `mvn package` (tests run) → secret check → `jpackage --type app-image` (QuizApp.app = `quizapp.jar` + a Java runtime made by jlink, 52 modules) → secret check of the app folder → `jpackage --type dmg`. Local run: `target/installer/QuizApp-2.0.0.dmg`, 65 MB; the app starts from the bundle.
+  - New `packaging/build-windows.sh`: the same for Windows (`--type exe`, per-user install so no administrator is needed, Start-menu entry, desktop shortcut, a fixed upgrade UUID).
+  - New `packaging/check-no-secrets.sh`: fails if the jar contains `db.properties`, `config.properties`, `teacher.properties`, an H2 database file, keys or `.env`, or a settings file that sets `db.*=` / `teacher.password.hash=`; and if the app folder holds anything but `quizapp.jar` + `QuizApp.cfg`. Tested both ways: the real jar passes; a jar with a dummy `db.properties` added fails.
+  - New `packaging/version.sh`: tag `v2.0-beta1` → jpackage version `2.0` (jpackage only accepts numbers).
+  - New `.github/workflows/installers.yml`: on a `v2.*` tag, 3 jobs build `QuizApp-<tag>-macos-intel.dmg` (macos-15-intel), `-macos-arm64.dmg` (macos-15) and `-windows.exe` (windows-2025, which has WiX 3.14), then a 4th job creates the GitHub Release (pre-release for tags with "-") and attaches them. Pushes to `v2` that change `packaging/` or the workflow build without releasing, to test it.
+- **Why:** FR-33: a teacher downloads one file, double-clicks and has QuizApp, without installing Java or MySQL. And the build happens on GitHub's computers, the same way every time.
+- **Notes:**
+  - **jpackage = a removal box:** it packs the app *and* the Java it needs into one installer. jlink is the part that copies only the needed pieces of Java.
+  - **CI/CD:** "continuous integration / delivery": a robot that builds, tests and ships on every tag. The `.yml` is its recipe; each job runs on a fresh rented computer.
+  - **Why two .dmg files:** Java for Intel Macs and for Apple-silicon (M1–M4) Macs is different machine code. My Mac is Intel.
+  - **Why no secrets can leak:** `db.properties` is git-ignored, so it is not on GitHub's computers at all; the shade plugin excludes it; the check script stops the build anyway. The build jobs only get `contents: read`; only the release job gets `contents: write`, and its token is created by GitHub for that one run and expires after it. `persist-credentials: false` keeps it out of `.git`.
+  - The apps are not signed (that needs a paid Apple / Microsoft certificate): first start on a Mac = right-click → Open; on Windows = More info → Run anyway.
+- **Learned:** I can now make a real installer that already has Java inside, so a teacher only has to install one file. GitHub builds the Mac and Windows versions by itself when I push a tag, and a script checks that no password went into them.
