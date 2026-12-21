@@ -211,6 +211,13 @@ public final class QuizFrame extends JFrame {
                 this::showQuizList);   // if it fails (e.g. too late): back to the list
     }
 
+    // S11: tells the server "still here" on a background thread (never makes the window wait).
+    void heartbeat() {
+        Thread t = new Thread(service::heartbeat, "heartbeat");
+        t.setDaemon(true);
+        t.start();
+    }
+
     // ---- helpers ----
 
     void showError(String message) {

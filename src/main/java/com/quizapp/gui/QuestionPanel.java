@@ -39,6 +39,7 @@ class QuestionPanel extends JPanel {
     private final JButton nextButton = new JButton("Next >");
     private final JButton submitButton = new JButton("Submit");
     private final Timer timer = new Timer(1000, e -> tick());   // calls tick() every second
+    private int ticks;                                          // seconds since the quiz screen opened
 
     private QuizSession session;
     private List<ShuffledQuestion> questions;          // already shuffled by the Service
@@ -131,6 +132,9 @@ class QuestionPanel extends JPanel {
 
     // Runs every second: updates the countdown and submits automatically at 00:00.
     private void tick() {
+        if (++ticks % 10 == 0) {
+            frame.heartbeat();   // S11: every 10 s, so the teacher's Live page sees this student is still connected
+        }
         LocalDateTime serverNow = LocalDateTime.now().plus(clockOffset);
         long secondsLeft = Duration.between(serverNow, session.getDeadline()).getSeconds();
         if (secondsLeft <= 0) {

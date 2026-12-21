@@ -3,6 +3,8 @@ package com.quizapp.service;
 import com.quizapp.dao.AttemptDAO;
 import com.quizapp.dao.QuizDAO;
 import com.quizapp.dao.StudentDAO;
+import com.quizapp.dao.TimeDAO;
+import com.quizapp.model.LiveRow;
 import com.quizapp.model.Question;
 import com.quizapp.model.Quiz;
 import com.quizapp.model.QuizSummary;
@@ -11,7 +13,11 @@ import com.quizapp.model.Student;
 
 import java.sql.SQLException;
 import java.sql.SQLIntegrityConstraintViolationException;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 
 // S9: the rules of the teacher dashboard. The API only checks the login and passes requests on; every decision
@@ -23,6 +29,7 @@ public class TeacherService {
     private final QuizDAO quizDAO;
     private final AttemptDAO attemptDAO;
     private final StudentDAO studentDAO;
+    private final TimeDAO timeDAO = new TimeDAO();
     private final ImportService imports;
 
     public TeacherService() {
@@ -135,6 +142,55 @@ public class TeacherService {
         } catch (SQLException e) {
             throw db(e);
         }
+    }
+
+    // ---- S11: live view ----
+
+    // The Live page's full picture of one test: every student on the class list with a status. The database knows
+    // who started and submitted; the LiveMonitor (memory) knows who is logged in, connected and how many answered.
+    // Sent when the page opens and after every reconnect; events keep it up to date in between.
+    public LiveSnapshot live(int quizId, LiveMonitor monitor) throws QuizException {
+        try {
+            Quiz quiz = quizDAO.findById(quizId);
+            if (quiz == null) {
+                throw notFound();
+            }
+            LocalDateTime now = timeDAO.now();
+            Map<String, ResultRow> attempts = new HashMap<>();
+            for (ResultRow r : attemptDAO.findResults(quizId)) {
+                attempts.put(r.studentId(), r);
+            }
+            List<LiveRow> rows = new ArrayList<>();
+            for (Student s : studentDAO.findAll()) {
+                rows.add(liveRow(quiz, s, attempts.get(s.getStudentId()), monitor.presence(s.getStudentId(), quizId), now));
+            }
+            return new LiveSnapshot(quiz, now, rows);
+        } catch (SQLException e) {
+            throw db(e);
+        }
+    }
+
+    public record LiveSnapshot(Quiz quiz, LocalDateTime serverNow, List<LiveRow> rows) { }
+
+    // The status rules, in order: submitted -> time up -> disconnected -> writing -> logged in -> not started.
+    static LiveRow liveRow(Quiz quiz, Student s, ResultRow attempt, LiveMonitor.Presence presence, LocalDateTime now) {
+        if (attempt == null) {
+            return new LiveRow(s.getStudentId(), s.getName(), presence.loggedIn() ? "LOGGED_IN" : "NOT_STARTED",
+                    null, null, null, null, null);
+        }
+        LocalDateTime deadline = QuizRules.deadline(quiz, attempt.startedAt());
+        String status;
+        if (attempt.isSubmitted()) {
+            status = "SUBMITTED";
+        } else if (QuizRules.isLate(deadline, now)) {
+            status = "TIME_UP";
+        } else if (!presence.connected()) {
+            status = "DISCONNECTED";
+        } else {
+            status = "WRITING";
+        }
+        return new LiveRow(s.getStudentId(), s.getName(), status, attempt.attemptId(), deadline,
+                attempt.isSubmitted() ? null : presence.answered(), attempt.score(), attempt.total());
     }
 
     // ---- class list ----

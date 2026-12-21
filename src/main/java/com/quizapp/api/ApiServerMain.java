@@ -48,6 +48,7 @@ public class ApiServerMain {
     // S9: the same, plus the teacher dashboard's API (/api/teacher/*) with its own login.
     public static Javalin createApp(QuizService service, StudentSessions sessions,
                                     TeacherSessions teacherSessions, TeacherService teacherService) {
+        sessions.monitor().startSweeping();   // S11: notice students who went silent
         return Javalin.create(config -> {
             config.startup.showJavalinBanner = false;   // keep the server window (and test output) short
 
@@ -68,6 +69,11 @@ public class ApiServerMain {
                 String token = sessions.login(body.studentId());
                 Student s = sessions.studentFor(token);
                 ctx.json(new Dtos.LoginResponse(token, s.getStudentId(), s.getName()));
+            });
+            // S11: "I'm still here" from a student's page or app every 10 s while writing (see LiveMonitor).
+            config.routes.post("/api/heartbeat", ctx -> {
+                student(ctx, sessions);   // checking the token already tells the LiveMonitor "seen"
+                ctx.json(Map.of("ok", true));
             });
             config.routes.get("/api/quizzes", ctx -> {
                 Student s = student(ctx, sessions);
@@ -94,7 +100,7 @@ public class ApiServerMain {
                 ctx.json(Dtos.ResultDto.from(sessions.result(s, intParam(ctx, "id"))));
             });
 
-            TeacherApi.register(config, teacherSessions, teacherService);   // S9: /api/teacher/*
+            TeacherApi.register(config, teacherSessions, teacherService, sessions.monitor());   // S9 + S11 Live
 
             ApiErrors.register(config);   // friendly {"error": "..."} answers instead of stack traces
         });

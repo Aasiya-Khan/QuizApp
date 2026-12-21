@@ -1,9 +1,13 @@
 package com.quizapp.api;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.quizapp.model.LiveRow;
 import com.quizapp.model.QuizSummary;
 import com.quizapp.model.ResultRow;
 import com.quizapp.model.Student;
 import com.quizapp.service.ImportService;
+import com.quizapp.service.LiveMonitor;
 import com.quizapp.service.QuizException;
 import com.quizapp.service.TeacherService;
 import com.quizapp.service.TeacherSessions;
@@ -11,8 +15,12 @@ import io.javalin.config.JavalinConfig;
 import io.javalin.http.Context;
 import io.javalin.http.Cookie;
 import io.javalin.http.SameSite;
+import io.javalin.websocket.WsContext;
 
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 
 // S9: the teacher dashboard's API, /api/teacher/*. Like the student API, it holds no rules: it checks the
 // teacher's login cookie, reads the request, asks TeacherService and answers with JSON.
@@ -53,7 +61,22 @@ final class TeacherApi {
         }
     }
 
-    static void register(JavalinConfig config, TeacherSessions sessions, TeacherService service) {
+    // S11 Live page: the snapshot and one row of it.
+    record LiveRowDto(String studentId, String name, String status, Integer attemptId, String deadline,
+                      Integer answered, Integer score, Integer total) {
+        static LiveRowDto from(LiveRow r) {
+            return new LiveRowDto(r.studentId(), r.name(), r.status(), r.attemptId(), Dtos.time(r.deadline()),
+                    r.answered(), r.score(), r.total());
+        }
+    }
+    record LiveDto(int quizId, String title, String serverNow, List<LiveRowDto> rows) { }
+
+    // One open WebSocket of a teacher's Live page, with the login token it was opened with.
+    private record LiveConnection(WsContext ctx, String token) { }
+
+    private static final ObjectMapper EVENTS = new ObjectMapper().setSerializationInclusion(JsonInclude.Include.NON_NULL);
+
+    static void register(JavalinConfig config, TeacherSessions sessions, TeacherService service, LiveMonitor monitor) {
         // Runs before every /api/teacher request: logged in? and for changes: the CSRF header?
         config.routes.before("/api/teacher/*", ctx -> {
             if (ctx.path().equals("/api/teacher/login")) {
@@ -113,6 +136,14 @@ final class TeacherApi {
             ctx.json(Map.of("reset", true));
         });
 
+        // S11: live view. The snapshot is the full picture; the WebSocket then pushes every change.
+        config.routes.get("/api/teacher/quizzes/{id}/live", ctx -> {
+            TeacherService.LiveSnapshot s = service.live(id(ctx), monitor);
+            ctx.json(new LiveDto(s.quiz().getQuizId(), s.quiz().getTitle(), Dtos.time(s.serverNow()),
+                    s.rows().stream().map(LiveRowDto::from).toList()));
+        });
+        registerLiveSocket(config, sessions, monitor);
+
         // class list
         config.routes.get("/api/teacher/students", ctx ->
                 ctx.json(service.students().stream().map(StudentDto::from).toList()));
@@ -125,6 +156,54 @@ final class TeacherApi {
         config.routes.delete("/api/teacher/students/{id}", ctx -> {
             service.removeStudent(ctx.pathParam("id"));
             ctx.json(Map.of("deleted", true));
+        });
+    }
+
+    // ws://<host>:8080/ws/teacher: the server PUSHES every LiveEvent as JSON to every open Live page.
+    // Checked on connect: same origin (another website can't open it in the teacher's browser) and a valid teacher
+    // cookie; checked again before each message (the 8-hour login may run out while the page stays open).
+    private static void registerLiveSocket(JavalinConfig config, TeacherSessions sessions, LiveMonitor monitor) {
+        Map<String, LiveConnection> open = new ConcurrentHashMap<>();
+        monitor.subscribe(event -> {
+            String json;
+            try {
+                json = EVENTS.writeValueAsString(event);
+            } catch (Exception e) {
+                return;
+            }
+            open.forEach((id, c) -> {
+                synchronized (c) {   // one message at a time per connection
+                    try {
+                        sessions.check(c.token());
+                        c.ctx().send(json);
+                    } catch (QuizException expired) {
+                        open.remove(id);
+                        c.ctx().closeSession(4401, "Please log in as the teacher.");
+                    } catch (Exception gone) {
+                        open.remove(id);   // the connection broke; the page reconnects by itself
+                    }
+                }
+            });
+        });
+        config.routes.ws("/ws/teacher", ws -> {
+            ws.onConnect(ctx -> {
+                String origin = ctx.header("Origin");
+                if (origin != null && !origin.equals("http://" + ctx.header("Host"))) {
+                    ctx.closeSession(4403, "Wrong origin.");
+                    return;
+                }
+                String token = ctx.cookie(COOKIE);
+                try {
+                    sessions.check(token);
+                } catch (QuizException e) {
+                    ctx.closeSession(4401, "Please log in as the teacher.");
+                    return;
+                }
+                ctx.enableAutomaticPings(15, TimeUnit.SECONDS);   // keeps the connection open through quiet minutes
+                open.put(ctx.sessionId(), new LiveConnection(ctx, token));
+            });
+            ws.onClose(ctx -> open.remove(ctx.sessionId()));
+            ws.onError(ctx -> open.remove(ctx.sessionId()));
         });
     }
 

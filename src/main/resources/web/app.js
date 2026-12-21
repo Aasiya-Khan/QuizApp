@@ -249,13 +249,25 @@ async function startQuiz(quizId, resuming) {
   show('test-screen');
   stopTestTimer();
   testTimer = setInterval(tick, 250);
+  heartbeatTimer = setInterval(heartbeat, 10000);   // S11: "still here" for the teacher's Live page
   tick();
   if (Object.keys(local).some((id) => (r.savedAnswers || {})[id] !== local[id])) scheduleSave();
   else setSaveState(Object.keys(answers).length ? 'Saved ✓' : '');
   if (resuming) notice('Welcome back: your test continues. The time kept running.', true);
 }
 
-function stopTestTimer() { clearInterval(testTimer); testTimer = null; }
+function stopTestTimer() {
+  clearInterval(testTimer);
+  testTimer = null;
+  clearInterval(heartbeatTimer);
+  heartbeatTimer = null;
+}
+
+// S11: tells the server this student is still connected (the teacher sees "Disconnected" after 30 s of silence).
+let heartbeatTimer = null;
+function heartbeat() {
+  if (test) api('POST', '/api/heartbeat').catch(() => { /* offline: the next one comes in 10 s */ });
+}
 
 function renderTest() {
   $('test-title').textContent = test.title;
@@ -450,7 +462,7 @@ $('back-to-list').addEventListener('click', () => {
 // Unlocked / tab shown again: check the time at once (submit if it ran out) and send unsaved answers.
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
-  if (test) { tick(); saveNow(); }
+  if (test) { tick(); saveNow(); heartbeat(); }
   else if (!$('list-screen').hidden) showList();
 });
 window.addEventListener('online', () => { if (test) saveNow(); });

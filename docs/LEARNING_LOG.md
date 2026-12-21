@@ -607,3 +607,18 @@
 - **Why:** the sprint-end checklist.
 - **Notes:** this answers "where can I see the results?" for H2: the Results tab (or Export CSV).
 - **Learned:** I finished the teacher dashboard, so the teacher can now see and export results from the browser, also with the built-in database.
+
+## S11-01 · Live monitor on the server: events, heartbeats, snapshot and the /ws/teacher WebSocket (21 Dec)
+- **Did:**
+  - New `service/LiveMonitor` + `LiveEvent`: `StudentSessions` now tells it about `loggedIn`, `started` (with the deadline), `answered` (phone autosave count), `submitted` (score) and "seen" on **every** request with a token. A sweep every 5 s marks a writing student `disconnected` after **30 s** of silence (once), and `reconnected` when the next request arrives. Events go to every subscriber; one broken subscriber can't stop the others.
+  - Heartbeats: `POST /api/heartbeat` (token needed). The phone page sends one every 10 s during a test (and at once when the phone is unlocked); the desktop app every 10 s from the quiz timer, on a background thread.
+  - `TeacherService.live(quizId)` → the **snapshot**: every student of the class list with a status (rules in order: SUBMITTED → TIME_UP → DISCONNECTED → WRITING → LOGGED_IN → NOT_STARTED), attempt, deadline, answered, score. `GET /api/teacher/quizzes/{id}/live`.
+  - **WebSocket `/ws/teacher`**: on connect it checks the **Origin** (same site only → 4403) and the **teacher cookie** (→ 4401); then every `LiveEvent` is pushed as JSON (empty fields left out), the login is re-checked before each message, automatic pings every 15 s keep it open.
+  - **Bug found and fixed:** the first Start used the server time with fractions of a second (…43.6) for the deadline, but the database stores `started_at` rounded (…44), so a resume or the Live page got a deadline 1 s later. `QuizService.startQuiz` now reads the stored start time back after creating the attempt.
+  - Tests: `LiveMonitorTest` (5: event order, disconnect after 30 s only once, reconnect, nothing after submit, a broken listener; the status rules), `TeacherApiTest` +2 (socket refused without cookie / from another origin; a real socket receives `loggedIn` and `started`, and the snapshot agrees, same deadline). 134 pass.
+- **Why:** FR-44: the teacher sees each student's status live, without reloading.
+- **Notes:**
+  - **Polling vs pushing:** the S9 Results tab *asks* every 10 s ("anything new?"), like refreshing your email. A **WebSocket** is a connection that stays open, so the server *tells* the page the moment something happens, like a phone call that stays on.
+  - **Why a heartbeat:** HTTP has no "connected" state: between requests the server can't tell a student who is thinking from one whose battery died. A small request every 10 s means: 30 s of silence = really gone.
+  - **Why Origin is checked:** a browser sends cookies with a WebSocket too, and WebSockets aren't protected by the usual same-site rules, so another website could otherwise open one in the teacher's browser ("cross-site WebSocket hijacking").
+- **Learned:** The server now keeps track of who is logged in, writing, gone quiet or finished, and pushes every change straight to the teacher's page over a connection that stays open. Students' pages say "still here" every 10 seconds so the server can tell when someone disconnects.

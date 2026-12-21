@@ -38,12 +38,22 @@ public class StudentSessions {
     }
 
     private final QuizService quizService;
+    private final LiveMonitor monitor;   // S11: tells the teacher's Live page what happens
     // ConcurrentHashMap: many students' requests arrive at the same time on different threads.
     private final Map<String, Student> tokens = new ConcurrentHashMap<>();
     private final Map<Integer, AttemptState> attempts = new ConcurrentHashMap<>();
 
     public StudentSessions(QuizService quizService) {
+        this(quizService, new LiveMonitor());
+    }
+
+    public StudentSessions(QuizService quizService, LiveMonitor monitor) {
         this.quizService = quizService;
+        this.monitor = monitor;
+    }
+
+    public LiveMonitor monitor() {
+        return monitor;
     }
 
     // The ID must be on the class list. Returns a new random token, e.g. 3f2b9c1e-...
@@ -52,6 +62,7 @@ public class StudentSessions {
         Student student = quizService.login(studentId);
         String token = UUID.randomUUID().toString();
         tokens.put(token, student);
+        monitor.loggedIn(student);
         return token;
     }
 
@@ -61,6 +72,7 @@ public class StudentSessions {
         if (student == null) {
             throw new QuizException(QuizException.Kind.NOT_LOGGED_IN, "Please log in first.");
         }
+        monitor.seen(student.getStudentId());   // S11: every request with a token = "still there"
         return student;
     }
 
@@ -77,8 +89,12 @@ public class StudentSessions {
     // S10: pressing Start again (a reload on a phone) keeps the answers already saved for this attempt.
     public QuizSession start(Student student, int quizId) throws QuizException {
         QuizSession session = quizService.startQuiz(student, quizId);
-        attempts.compute(session.getAttemptId(), (id, old) -> new AttemptState(student.getStudentId(), session,
-                old == null ? Map.of() : old.saved));
+        AttemptState state = attempts.compute(session.getAttemptId(), (id, old) ->
+                new AttemptState(student.getStudentId(), session, old == null ? Map.of() : old.saved));
+        monitor.started(student, session);
+        if (!state.saved.isEmpty()) {
+            monitor.answered(student, state.saved.size());
+        }
         return session;
     }
 
@@ -100,6 +116,7 @@ public class StudentSessions {
                 throw new QuizException(QuizException.Kind.CONFLICT, "Time is up: this answer was not saved.");
             }
             state.saved = Map.copyOf(checked);
+            monitor.answered(student, checked.size());
             return checked.size();
         }
     }
@@ -117,10 +134,12 @@ public class StudentSessions {
             if (!state.saved.isEmpty() && !quizService.acceptsAnswers(state.session)) {
                 QuizResult result = quizService.submitSaved(state.session, state.saved);
                 state.answers = state.saved;
+                monitor.submitted(student, state.session, result.getScore(), result.getTotal());
                 return result;
             }
             QuizResult result = quizService.submit(state.session, checked);
             state.answers = checked;
+            monitor.submitted(student, state.session, result.getScore(), result.getTotal());
             return result;
         }
     }

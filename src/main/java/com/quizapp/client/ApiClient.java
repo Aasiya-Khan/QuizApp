@@ -94,6 +94,15 @@ public class ApiClient {
     }
 
     // Sends the letters clicked ON SCREEN; the server translates and marks them.
+    // S11: "still here" for the teacher's Live page. A failure is ignored: the next one comes 10 s later.
+    public void heartbeat() {
+        try {
+            send("POST", "/api/heartbeat", null, Map.class);
+        } catch (QuizException e) {
+            // no connection right now: submitting will report it if it lasts
+        }
+    }
+
     public QuizResult submit(QuizSession session, Map<Integer, Character> answers) throws QuizException {
         Map<Integer, String> letters = new HashMap<>();
         answers.forEach((questionId, letter) -> letters.put(questionId, String.valueOf(letter)));

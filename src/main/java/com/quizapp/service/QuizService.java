@@ -146,7 +146,10 @@ public class QuizService {
                 } catch (SQLIntegrityConstraintViolationException duplicate) {
                     throw new QuizException(QuizException.Kind.CONFLICT, "You have already attempted this quiz.");
                 }
-                startedAt = now;
+                // S11: use the start time AS STORED (the database rounds to whole seconds, e.g. 10:05:43.6 -> 10:05:44),
+                // so this deadline is exactly the one a resume or the teacher's Live page will calculate later.
+                Attempt stored = attemptDAO.findByQuizAndStudent(quizId, student.getStudentId());
+                startedAt = stored != null && stored.getStartedAt() != null ? stored.getStartedAt() : now;
             } else if (existing.isSubmitted()) {
                 throw new QuizException(QuizException.Kind.CONFLICT, "You have already submitted this quiz.");
             } else {

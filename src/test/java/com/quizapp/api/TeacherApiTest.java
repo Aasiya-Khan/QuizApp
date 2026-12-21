@@ -86,6 +86,83 @@ class TeacherApiTest {
         return setCookie.split(";")[0];   // "quizapp_teacher=<token>"
     }
 
+    // ---- S11: the live WebSocket ----
+
+    record Socket(java.net.http.WebSocket ws, java.util.concurrent.BlockingQueue<String> messages,
+                  java.util.concurrent.CompletableFuture<Integer> closedWith) { }
+
+    private Socket openSocket(String cookie, String origin) {
+        java.util.concurrent.BlockingQueue<String> messages = new java.util.concurrent.LinkedBlockingQueue<>();
+        java.util.concurrent.CompletableFuture<Integer> closed = new java.util.concurrent.CompletableFuture<>();
+        java.net.http.WebSocket.Builder b = http.newWebSocketBuilder();
+        if (cookie != null) {
+            b.header("Cookie", cookie);
+        }
+        if (origin != null) {
+            b.header("Origin", origin);
+        }
+        java.net.http.WebSocket ws = b.buildAsync(URI.create(base.replace("http", "ws") + "/ws/teacher"),
+                new java.net.http.WebSocket.Listener() {
+                    StringBuilder buf = new StringBuilder();
+                    @Override
+                    public java.util.concurrent.CompletionStage<?> onText(java.net.http.WebSocket w, CharSequence d, boolean last) {
+                        buf.append(d);
+                        if (last) {
+                            messages.add(buf.toString());
+                            buf.setLength(0);
+                        }
+                        w.request(1);
+                        return null;
+                    }
+                    @Override
+                    public java.util.concurrent.CompletionStage<?> onClose(java.net.http.WebSocket w, int code, String reason) {
+                        closed.complete(code);
+                        return null;
+                    }
+                }).join();
+        return new Socket(ws, messages, closed);
+    }
+
+    @Test
+    void liveSocketNeedsTheTeacherCookieAndTheSameOrigin() throws Exception {
+        assertEquals(4401, openSocket(null, null).closedWith().get(5, java.util.concurrent.TimeUnit.SECONDS));
+        String cookie = login();
+        assertEquals(4403, openSocket(cookie, "http://evil.example.com").closedWith()
+                .get(5, java.util.concurrent.TimeUnit.SECONDS));
+    }
+
+    @Test
+    void liveSocketPushesWhatStudentsDoAndTheSnapshotAgrees() throws Exception {
+        String cookie = login();
+        call("POST", "/api/teacher/students/import", cookie, true, "{\"csv\":\"student_id,name\\nS101,Ali\\nS102,Sara\\n\"}");
+        int id = JSON.readTree(call("POST", "/api/teacher/quizzes", cookie, true,
+                "{\"title\":\"OOP\",\"topic\":\"Java\",\"opens\":\"2026-01-01 09:00\",\"closes\":\"2099-01-01 09:00\","
+                        + "\"duration\":\"20\",\"csv\":\"question,option_a,option_b,option_c,option_d,correct\\nQ,a,b,c,d,A\"}").body())
+                .get("id").asInt();
+        Socket live = openSocket(cookie, base);   // the dashboard page itself: same origin
+        Thread.sleep(300);
+
+        String token = JSON.readTree(call("POST", "/api/login", null, false, "{\"studentId\":\"S101\"}").body()).get("token").asText();
+        HttpResponse<String> start = http.send(HttpRequest.newBuilder(URI.create(base + "/api/quizzes/" + id + "/start"))
+                .header("Authorization", "Bearer " + token).POST(HttpRequest.BodyPublishers.noBody()).build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, start.statusCode());
+
+        JsonNode loggedIn = JSON.readTree(live.messages().poll(5, java.util.concurrent.TimeUnit.SECONDS));
+        assertEquals("loggedIn", loggedIn.get("type").asText());
+        JsonNode started = JSON.readTree(live.messages().poll(5, java.util.concurrent.TimeUnit.SECONDS));
+        assertEquals("started", started.get("type").asText());
+        assertEquals("S101", started.get("studentId").asText());
+        assertEquals(id, started.get("quizId").asInt());
+        assertTrue(!started.has("score"), "empty fields are left out");
+
+        JsonNode snapshot = JSON.readTree(call("GET", "/api/teacher/quizzes/" + id + "/live", cookie, false, null).body());
+        assertEquals("WRITING", snapshot.get("rows").get(0).get("status").asText());
+        assertEquals("NOT_STARTED", snapshot.get("rows").get(1).get("status").asText());
+        assertEquals(started.get("deadline").asText(), snapshot.get("rows").get(0).get("deadline").asText());
+        live.ws().abort();
+    }
+
     @Test
     void everythingNeedsTheTeacherCookie() throws Exception {
         assertEquals(401, call("GET", "/api/teacher/quizzes", null, false, null).statusCode());
