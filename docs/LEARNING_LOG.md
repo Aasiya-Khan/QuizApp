@@ -378,3 +378,18 @@
   - An `enum` is a fixed list of named values; `switch (e.getKind())` picks a code for each.
   - The old 2-argument constructor (message + SQLException) is only used for database errors, so it sets DATABASE.
 - **Learned:** Each problem the Service reports now carries a label such as "not found" or "conflict". The API reads the label and sends the matching number, like 404 or 409, while the message stays the same.
+
+## S6-02 · Student flow over HTTP on the server: login token, start, submit, result (21 Dec)
+- **Did:**
+  - New `service/StudentSessions`: login → random token (UUID) kept in server memory; `studentFor(token)` (401 if unknown); `start` (the existing `QuizService.startQuiz` rules) remembers the session with its shuffled order; `submit` marks **on the server** and checks: your own attempt (403), it exists (404), not submitted twice (409), letters A–D for questions of this quiz (400); `result` gives the same result again, with correct answers once the quiz has closed.
+  - `QuizService`: `result()` (the result again, with the server time now), `submittedQuizIds()`; the scoring code moved into `buildResult()` so submit and result share it. `AttemptDAO.findSubmittedQuizIds()` (one SELECT).
+  - API: `POST /api/login`, `GET /api/quizzes` (now needs the token, plus `alreadyAttempted`), `POST /api/quizzes/{id}/start`, `POST /api/attempts/{id}/submit`, `GET /api/attempts/{id}/result`, `GET /api/time`. New `api/Dtos` (LoginRequest/Response, QuestionDto, StartResponse, SubmitRequest, ResultDto, ReviewDto, TimeDto). The 404 handler now keeps the Service's message.
+  - New `StudentSessionsTest` (11 tests); 68 pass. Live curl run on `quizapp_v2`: 401 / 403 / 404 / 409 / 400 all as expected, the start JSON contains no correct answers.
+- **Why:** so far the desktop app loaded `correct_option` from MySQL and marked on the laptop: a student who took the app apart could find the answers. Now the answers never leave the server before the quiz closes.
+- **Notes:**
+  - **Token = cloakroom ticket.** The server keeps `token → student` in a `ConcurrentHashMap` (safe when many requests arrive at once). Every request sends `Authorization: Bearer <token>`.
+  - **The shuffle is remembered on the server** (the `QuizSession` per attempt), so the on-screen letters the client sends can be translated back to the original letters before marking, exactly as in v1.
+  - **Kept rule (on purpose):** a late starter's deadline is still capped at `closes_at`, as in v1. If late starters got their full duration after closing, they would still be writing while the correct answers are already visible to others.
+  - **Limit:** tokens and the remembered answers live in memory. After a server restart students log in again and press Start (the MySQL attempt is resumed with its original deadline); a result submitted before the restart can't be reopened (only the score is in MySQL).
+  - `synchronized (state)`: two Submit requests for the same attempt at the same moment: one waits, then gets 409.
+- **Learned:** When a student logs in, the server gives them a secret ticket (token) and remembers it. With that ticket they can start a quiz and send their answers, and the server marks them itself, so the correct answers never have to be sent to the student's device.

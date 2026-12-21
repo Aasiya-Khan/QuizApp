@@ -9,6 +9,8 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.Set;
 
 // Storeroom clerk for the attempts table.
 public class AttemptDAO {
@@ -66,5 +68,21 @@ public class AttemptDAO {
             ps.setInt(3, attemptId);
             return ps.executeUpdate() == 1;
         }
+    }
+
+    // v2: the IDs of the quizzes this student has already submitted (for "alreadyAttempted" in the quiz list).
+    public Set<Integer> findSubmittedQuizIds(String studentId) throws SQLException {
+        String sql = "SELECT quiz_id FROM attempts WHERE student_id = ? AND submitted_at IS NOT NULL";
+        Set<Integer> ids = new HashSet<>();
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, studentId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    ids.add(rs.getInt("quiz_id"));
+                }
+            }
+        }
+        return ids;
     }
 }

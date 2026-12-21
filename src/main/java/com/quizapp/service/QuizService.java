@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 
 // The chef: takes the GUI's order, asks the DAOs (clerks) for ingredients,
 // applies the exam rules (QuizRules) and returns a ready plate or a clear QuizException.
@@ -179,22 +180,47 @@ public class QuizService {
                 throw new QuizException(QuizException.Kind.CONFLICT, "Time was up at " + session.getDeadline().format(TIME_FORMAT)
                         + ". Your answers were not accepted.");
             }
-            Map<Integer, Character> original = QuizRules.toOriginalAnswers(session.getQuestions(), answers);
-            int score = QuizRules.score(QuizRules.originals(session.getQuestions()), original);
-            int total = session.getQuestions().size();
-            if (!attemptDAO.submit(session.getAttemptId(), score, total)) {
+            QuizResult result = buildResult(session, answers, now);
+            if (!attemptDAO.submit(session.getAttemptId(), result.getScore(), result.getTotal())) {
                 throw new QuizException(QuizException.Kind.CONFLICT, "This quiz was already submitted.");
             }
-            int percent = QuizRules.percent(score, total);
-            Quiz quiz = session.getQuiz();
-            boolean showCorrect = QuizRules.answersVisible(quiz, now);
-            String answersNote = showCorrect ? null
-                    : "Correct answers will be shown after " + quiz.getClosesAt().format(TIME_FORMAT) + ".";
-            return new QuizResult(score, total, percent, QuizRules.message(percent),
-                    QuizRules.review(session.getQuestions(), answers, showCorrect), answersNote);
+            return result;
         } catch (SQLException e) {
             throw databaseError(e);
         }
+    }
+
+    // v2: the result of an already submitted attempt, worked out again for "show my result" later.
+    // Uses the server's time NOW, so once the quiz has closed the correct answers appear.
+    public QuizResult result(QuizSession session, Map<Integer, Character> answers) throws QuizException {
+        try {
+            return buildResult(session, answers, timeDAO.now());
+        } catch (SQLException e) {
+            throw databaseError(e);
+        }
+    }
+
+    // v2: the quizzes this student has already submitted.
+    public Set<Integer> submittedQuizIds(Student student) throws QuizException {
+        try {
+            return attemptDAO.findSubmittedQuizIds(student.getStudentId());
+        } catch (SQLException e) {
+            throw databaseError(e);
+        }
+    }
+
+    // Score, percent, message and the review. Correct answers only if the quiz has closed at 'now'.
+    private QuizResult buildResult(QuizSession session, Map<Integer, Character> answers, LocalDateTime now) {
+        Map<Integer, Character> original = QuizRules.toOriginalAnswers(session.getQuestions(), answers);
+        int score = QuizRules.score(QuizRules.originals(session.getQuestions()), original);
+        int total = session.getQuestions().size();
+        int percent = QuizRules.percent(score, total);
+        Quiz quiz = session.getQuiz();
+        boolean showCorrect = QuizRules.answersVisible(quiz, now);
+        String answersNote = showCorrect ? null
+                : "Correct answers will be shown after " + quiz.getClosesAt().format(TIME_FORMAT) + ".";
+        return new QuizResult(score, total, percent, QuizRules.message(percent),
+                QuizRules.review(session.getQuestions(), answers, showCorrect), answersNote);
     }
 
     // MySQL error numbers we explain to the student.

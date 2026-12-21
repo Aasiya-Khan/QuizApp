@@ -28,9 +28,14 @@ final class ApiErrors {
             ctx.status(SERVER_ERROR).json(new ErrorDto("Unexpected server error. The teacher can see the details."));
         });
 
-        // Unknown URL, e.g. /api/quizes (typo).
-        config.routes.error(NOT_FOUND, ctx ->
-                ctx.json(new ErrorDto("Not found: " + ctx.method() + " " + ctx.path())));
+        // Unknown URL, e.g. /api/quizes (typo). This runs for EVERY 404, so it keeps a JSON message the
+        // Service already sent (e.g. "Attempt not found...") and only replaces Javalin's plain-text one.
+        config.routes.error(NOT_FOUND, ctx -> {
+            String type = ctx.res().getContentType();
+            if (type == null || !type.startsWith("application/json")) {
+                ctx.json(new ErrorDto("Not found: " + ctx.method() + " " + ctx.path()));
+            }
+        });
     }
 
     // The Service says what kind of problem it is; here we translate that into an HTTP status code.
