@@ -427,3 +427,19 @@
   - H2 locks the file: two copies of the app can't host from the same database at the same time.
   - `INTERVAL '1' HOUR` (with quotes) works in both H2 and MySQL; `INTERVAL 1 HOUR` only in MySQL (only seed/test SQL used it).
 - **Learned:** The app now has its own small database inside it, saved as one file in a QuizApp folder in my home folder. If no MySQL is set up, it uses that file and makes the tables by itself the first time.
+
+## S7-02 · Teacher password: salted PBKDF2 hash, Java built-in only (21 Dec)
+- **Did:**
+  - New `service/PasswordHasher`: `hash()` makes a 16-byte random salt (`SecureRandom`) and runs **PBKDF2WithHmacSHA256** 600 000 times → one line `pbkdf2-sha256$600000$<salt>$<hash>` (Base64). `matches()` recomputes with the stored salt and iterations and compares with `MessageDigest.isEqual`. A damaged line = "wrong password", never a crash.
+  - New `dao/TeacherPasswordDAO`: reads/writes `~/QuizApp/teacher.properties` (only the hash line), file permissions `rw-------` on macOS.
+  - New `service/TeacherAccount` (the rules): `needsPassword()` (first run?), `setPassword(pw, repeat)` (≥ 8 characters, both the same, can't overwrite an existing one), `checkPassword(pw)` (wrong → `NOT_LOGGED_IN`).
+  - New `PasswordHasherTest` (7 tests). 84 pass.
+- **Why:** FR-31. Hosting a class gives access to all tests and answers, so it needs a password, and the password must never be stored as plain text.
+- **Notes:**
+  - **Hash = a one-way blender:** you can turn a password into the hash, but not the hash back into the password. To check, blend the typed password the same way and compare.
+  - **Salt = a random extra ingredient per password**, stored next to the hash. Two teachers with the same password get different hashes, and pre-computed "hash dictionaries" (rainbow tables) are useless.
+  - **600 000 iterations = slow on purpose:** about half a second for one check is fine for a teacher, but makes guessing billions of passwords impossibly slow. The number is stored in the line, so it can be raised later without breaking old passwords. Tests use 1 000 to stay fast.
+  - `char[]` instead of `String`: a `char[]` can be wiped (`clearPassword()`); a `String` stays in memory until Java throws it away.
+  - `MessageDigest.isEqual` takes the same time whether the first byte or the last byte differs, so the timing of the answer gives nothing away.
+  - It's a file, not a table, so it works the same with H2 and MySQL and is never inside the installer.
+- **Learned:** The app never saves the teacher's real password. It saves a scrambled version made with a random salt, and to check a password it scrambles the typed one the same way and compares.
