@@ -2,11 +2,13 @@ package com.quizapp.gui;
 
 import com.quizapp.api.HostServer;
 import com.quizapp.service.ImportService;
+import com.quizapp.net.QrCode;
 import com.quizapp.util.DBConnection;
 import com.quizapp.util.Firewall;
 
 import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
@@ -35,6 +37,7 @@ class HostPanel extends JPanel {
     private final ImportService imports = new ImportService();
 
     private final JTextField nameField = new JTextField(16);
+    private final JLabel qrLabel = new JLabel();
     private final JLabel addressLabel = new JLabel();     // S10: the phone URL, in big text (a QR code comes in S8)
     private final JLabel desktopLabel = new JLabel();     // the Server IP for laptops with the QuizApp app
     private final JLabel otherAddresses = new JLabel();
@@ -90,6 +93,17 @@ class HostPanel extends JPanel {
         }
         add(middle, BorderLayout.CENTER);
 
+        // S8: the QR code for phones, with a caption under it.
+        JPanel qr = new JPanel(new BorderLayout(0, 4));
+        qrLabel.setHorizontalAlignment(JLabel.CENTER);
+        JLabel qrCaption = new JLabel("Phones: scan with the camera", JLabel.CENTER);
+        qrCaption.setFont(Style.BODY.deriveFont(14f));
+        qr.add(qrLabel, BorderLayout.CENTER);
+        qr.add(qrCaption, BorderLayout.SOUTH);
+        JPanel qrTop = new JPanel(new BorderLayout());   // keeps the QR and its caption together at the top
+        qrTop.add(qr, BorderLayout.NORTH);
+        add(qrTop, BorderLayout.EAST);
+
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         JButton classButton = new JButton("Import class list (CSV)…");
         JButton testButton = new JButton("Import a test (CSV)…");
@@ -112,10 +126,12 @@ class HostPanel extends JPanel {
         List<String> ips = HostServer.addresses();
         if (ips.isEmpty()) {
             addressLabel.setText("No network");
+            qrLabel.setIcon(null);
             desktopLabel.setText(" ");
             otherAddresses.setText("Turn on Wi-Fi or the hotspot, then press Stop hosting and Host a class again.");
         } else {
             addressLabel.setText(HostServer.phoneUrl(ips.get(0)));
+            qrLabel.setIcon(new ImageIcon(QrCode.image(HostServer.phoneUrl(ips.get(0)), 200)));
             desktopLabel.setText("Laptops with the QuizApp app: Join a class → Server IP " + ips.get(0));
             otherAddresses.setText(ips.size() > 1
                     ? "On another network of this computer: "
@@ -124,7 +140,7 @@ class HostPanel extends JPanel {
         }
         databaseLabel.setText("Database: " + DBConnection.describe());
         String hint = Firewall.hint();
-        firewallLabel.setText(hint == null ? " " : "<html><body style='width:520px'>⚠ " + Style.escape(hint) + "</body></html>");
+        firewallLabel.setText(hint == null ? " " : "<html><body style='width:440px'>⚠ " + Style.escape(hint) + "</body></html>");
         if (opensField.getText().isBlank()) {
             LocalDateTime nextHour = LocalDateTime.now().withMinute(0).withSecond(0).withNano(0).plusHours(1);
             opensField.setText(nextHour.format(ImportService.WHEN));

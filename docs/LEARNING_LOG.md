@@ -557,3 +557,12 @@
   - **Never trust a packet:** anyone on the Wi-Fi can send UDP to 8081, so the finder checks every field and only shows what looks right. The worst a fake packet can do is add a wrong entry to the list; logging in still needs a real server and a real student ID.
   - The ip inside the message is used (not the sender's address), so a host on two networks announces the right IP on each.
 - **Learned:** The teacher's computer now calls out "a class is here" to the whole network every 2 seconds. A student's app listens for that and shows the class in a list, so the student can just pick it instead of typing an IP address.
+
+## S8-02 · QR code on the host screen (ZXing) (21 Dec)
+- **Did:** `pom.xml`: ZXing `core` 3.6.0 (only the QR maths: no camera or web parts). New `net/QrCode.image(text, size)`: encodes the phone address (`http://10.69.126.103:8080`) with error correction level M and a 2-module white border, and draws it as a black-and-white `BufferedImage`. The host screen shows it (200 × 200 px) on the right, with "Phones: scan with the camera". New `QrCodeTest`: the picture is read back with ZXing's own reader and gives exactly the URL. Checked the host screen by rendering it to an image. 112 pass; the jar still passes the secret check.
+- **Why:** FR-36: a phone opens the student page by pointing the camera at the screen or projector, without typing.
+- **Notes:**
+  - **A QR code is the text as a grid of black and white squares.** The three big squares in the corners tell the camera where the code is and which way up it is; the rest is the text plus extra "repair" data.
+  - **Error correction M:** about 15 % of the squares can be unreadable (glare, a finger, a low-quality projector) and the camera can still rebuild the text.
+  - The QR code holds only the address of the page. Logging in still needs a student ID, so a photo of the QR code shared outside the room is useless without the classroom Wi-Fi.
+- **Learned:** The teacher's screen now shows a QR code. Students point their phone camera at it and the test page opens, so nobody has to type the address.

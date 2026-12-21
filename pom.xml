@@ -27,6 +27,13 @@
             <version>2.6.260</version>
         </dependency>
 
+        <!-- v2 (S8): draws the QR code on the host screen (only the core library, no web or camera parts) -->
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>core</artifactId>
+            <version>3.6.0</version>
+        </dependency>
+
         <!-- Modern look for the Swing screens -->
         <dependency>
             <groupId>com.formdev</groupId>
