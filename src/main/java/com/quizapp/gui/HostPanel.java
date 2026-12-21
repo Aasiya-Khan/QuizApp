@@ -21,6 +21,7 @@ import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.awt.event.ActionListener;
 import java.io.File;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
@@ -33,6 +34,7 @@ class HostPanel extends JPanel {
     private final QuizFrame frame;
     private final ImportService imports = new ImportService();
 
+    private final JTextField nameField = new JTextField(16);
     private final JLabel addressLabel = new JLabel();     // S10: the phone URL, in big text (a QR code comes in S8)
     private final JLabel desktopLabel = new JLabel();     // the Server IP for laptops with the QuizApp app
     private final JLabel otherAddresses = new JLabel();
@@ -55,7 +57,21 @@ class HostPanel extends JPanel {
 
         JLabel title = new JLabel("Hosting your class");
         title.setFont(Style.TITLE);
-        add(title, BorderLayout.NORTH);
+        // S8: the class name students see in "Join a class" on their laptops.
+        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        JLabel nameLabel = new JLabel("   Class name:");
+        nameLabel.setFont(Style.BODY);
+        nameField.setFont(Style.BODY);
+        JButton renameButton = new JButton("Rename");
+        top.add(title);
+        top.add(nameLabel);
+        top.add(nameField);
+        top.add(renameButton);
+        ActionListener rename = e -> frame.runInBackground("Renaming the class...",
+                () -> frame.getHostServer().rename(nameField.getText()), nameField::setText);
+        renameButton.addActionListener(rename);
+        nameField.addActionListener(rename);
+        add(top, BorderLayout.NORTH);
 
         JPanel middle = new JPanel();
         middle.setLayout(new BoxLayout(middle, BoxLayout.Y_AXIS));
@@ -92,6 +108,7 @@ class HostPanel extends JPanel {
 
     // Called when hosting starts: fills in the addresses, database and hint.
     void showHosting() {
+        nameField.setText(frame.getHostServer().className());
         List<String> ips = HostServer.addresses();
         if (ips.isEmpty()) {
             addressLabel.setText("No network");

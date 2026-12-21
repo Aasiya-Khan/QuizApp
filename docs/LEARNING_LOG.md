@@ -543,3 +543,17 @@
 - **Why:** the sprint-end checklist.
 - **Notes:** limit: with the built-in H2 database the teacher can't see the class's results yet (no SQL tool, no dashboard): that is S9. Students see their own result on the phone.
 - **Learned:** I finished the phone sprint, wrote a checklist for testing it with real phones, and moved the later sprints' version numbers because I did this sprint earlier than planned.
+
+## S8-01 · Classes find each other on the network: UDP broadcast + "Join a class" list (21 Dec)
+- **Did:**
+  - New package `net/`: `DiscoveryMessage` (record `{"app":"QuizApp","className":"…","ip":"…","port":8080}`, `toBytes()`, `parse()` that ignores anything that isn't a valid QuizApp announcement: other app, IP that isn't a plain IPv4 address, port outside 1–65535, not JSON, over 512 bytes; names lose control characters and are cut to 60), `ClassAnnouncer` (host: every 2 s, on every network of the computer, sends the message with **its IP on that network** to that network's broadcast address, UDP port **8081**), `ClassFinder` (student: listens on 8081, keeps what it heard, forgets a class after 6 s of silence).
+  - `HostServer` starts the announcer with the server and stops it with "Stop hosting". Class name: saved in `~/QuizApp/host.properties` (`dao/HostSettingsDAO`), default "Class of <user name>", editable on the host screen (**Rename**; the next broadcast, within 2 s, uses it).
+  - **Join a class** (`LoginPanel` rewritten): "Classes on this network" list, refreshed every second; choosing a class fills the Server IP, a double-click jumps to the student ID. Typing the IP still works ("Or enter the Server IP"). If port 8081 can't be opened, it says so and the manual box remains.
+  - New `DiscoveryTest` (4): exact JSON, round trip, 7 kinds of bad packets ignored, name clean-up, and a real UDP round trip on 127.0.0.1 (heard → renamed → forgotten after the host stops). Checked with real broadcasts on my hotspot: the finder heard `Broadcast check` at 10.69.126.103. 111 pass.
+- **Why:** FR-34, FR-35: students shouldn't have to type an IP address.
+- **Notes:**
+  - **TCP vs UDP:** TCP (HTTP) is a phone call: a connection, everything arrives in order or you hear about it. UDP is shouting a short message into the room: no connection, it may get lost, but you can shout to *everyone* at once. Losing one shout doesn't matter because the next comes 2 s later.
+  - **Broadcast address:** on a network 10.69.126.0–255, sending to 10.69.126.255 reaches every device on that network. Routers don't pass it on, so the announcement never leaves the classroom network.
+  - **Never trust a packet:** anyone on the Wi-Fi can send UDP to 8081, so the finder checks every field and only shows what looks right. The worst a fake packet can do is add a wrong entry to the list; logging in still needs a real server and a real student ID.
+  - The ip inside the message is used (not the sender's address), so a host on two networks announces the right IP on each.
+- **Learned:** The teacher's computer now calls out "a class is here" to the whole network every 2 seconds. A student's app listens for that and shows the class in a list, so the student can just pick it instead of typing an IP address.

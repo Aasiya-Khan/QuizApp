@@ -1,10 +1,15 @@
 package com.quizapp.api;
 
+import com.quizapp.dao.HostSettingsDAO;
+import com.quizapp.net.ClassAnnouncer;
+import com.quizapp.net.DiscoveryMessage;
 import com.quizapp.service.QuizException;
 import com.quizapp.service.QuizService;
 import com.quizapp.service.StudentSessions;
 import io.javalin.Javalin;
 
+import java.io.IOException;
+import java.net.SocketException;
 import java.util.List;
 
 // S7 "Host a class": runs the same API server as ApiServerMain, but inside the desktop app,
@@ -14,6 +19,8 @@ public class HostServer {
     public static final int PORT = ApiServerMain.PORT;   // 8080
 
     private Javalin app;
+    private ClassAnnouncer announcer;                       // S8: tells the network "a class is here"
+    private final HostSettingsDAO settings = new HostSettingsDAO();
 
     // Opens the database first (a clear message if that fails), then starts listening on every network.
     public void start() throws QuizException {
@@ -27,9 +34,50 @@ public class HostServer {
                     + ". Is another QuizApp (or ApiServerMain) already hosting on this computer?");
         }
         app = server;
+        announcer = new ClassAnnouncer(className(), PORT);
+        try {
+            announcer.start();
+        } catch (SocketException e) {
+            announcer = null;   // no broadcast possible: students can still type the IP or scan the QR code
+        }
+    }
+
+    // S8: the class name students see in their list: the saved one, or "Class of <user name>".
+    public String className() {
+        try {
+            String saved = settings.className();
+            if (saved != null && !saved.isBlank()) {
+                return saved;
+            }
+        } catch (IOException e) {
+            // use the default
+        }
+        return "Class of " + System.getProperty("user.name", "the teacher");
+    }
+
+    // S8: rename the class; saved for next time and announced from the next broadcast (within 2 seconds).
+    public String rename(String name) throws QuizException {
+        String clean = DiscoveryMessage.of(name, "0.0.0.0", PORT).className();
+        try {
+            settings.saveClassName(clean);
+        } catch (IOException e) {
+            throw new QuizException("Cannot save the class name: " + e.getMessage());
+        }
+        if (announcer != null) {
+            announcer.setClassName(clean);
+        }
+        return clean;
+    }
+
+    public boolean isAnnouncing() {
+        return announcer != null;
     }
 
     public void stop() {
+        if (announcer != null) {
+            announcer.stop();
+            announcer = null;
+        }
         if (app != null) {
             app.stop();
             app = null;

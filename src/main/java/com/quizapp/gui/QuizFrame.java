@@ -87,12 +87,14 @@ public final class QuizFrame extends JFrame {
     }
 
     ApiClient getService() { return service; }
+    HostServer getHostServer() { return hostServer; }
     Student getStudent() { return student; }
 
     // ---- screen changes ----
     // Each one runs the Service call in the background, then updates the screen.
 
     void showStart() {
+        loginPanel.stopSearching();
         cards.show(deck, hostServer.isRunning() ? HOST : START);
     }
 
@@ -170,6 +172,7 @@ public final class QuizFrame extends JFrame {
         listPanel.stopLiveUpdates();
         student = null;
         loginPanel.clearId();
+        loginPanel.startSearching();   // S8: look for classes on the network
         cards.show(deck, LOGIN);
     }
 
@@ -177,6 +180,7 @@ public final class QuizFrame extends JFrame {
         runInBackground("Connecting to the server...",
                 () -> service.login(serverIp, studentId),
                 loggedIn -> {
+                    loginPanel.stopSearching();
                     student = loggedIn;
                     showQuizList();
                 });
