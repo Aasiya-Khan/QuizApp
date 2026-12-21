@@ -3,7 +3,7 @@ package com.quizapp.gui;
 import com.quizapp.model.QuizSession;
 import com.quizapp.model.Student;
 import com.quizapp.service.QuizException;
-import com.quizapp.service.QuizService;
+import com.quizapp.client.ApiClient;
 
 import javax.swing.BorderFactory;
 import javax.swing.JFrame;
@@ -25,7 +25,7 @@ import java.util.function.Consumer;
 
 // The one window of the app. It holds the four screens like a deck of cards
 // (CardLayout) and shows one at a time: login -> quiz list -> questions -> result.
-// It is the only GUI class that talks to QuizService when switching screens.
+// It is the only GUI class that talks to the server (through ApiClient) when switching screens.
 public final class QuizFrame extends JFrame {
 
     private static final String LOGIN = "login";
@@ -33,7 +33,7 @@ public final class QuizFrame extends JFrame {
     private static final String QUESTIONS = "questions";
     private static final String RESULT = "result";
 
-    private final QuizService service = new QuizService();
+    private final ApiClient service = new ApiClient();   // v2: talks HTTP to the teacher's server, not MySQL
     private final CardLayout cards = new CardLayout();
     private final JPanel deck = new JPanel(cards);
 
@@ -70,7 +70,7 @@ public final class QuizFrame extends JFrame {
         });
     }
 
-    QuizService getService() { return service; }
+    ApiClient getService() { return service; }
     Student getStudent() { return student; }
 
     // ---- screen changes ----

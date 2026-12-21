@@ -149,7 +149,7 @@ class QuizListPanel extends JPanel {
         new SwingWorker<ServerClock, Void>() {
             @Override
             protected ServerClock doInBackground() throws QuizException {
-                return frame.getService().serverClock();   // worker thread: talks to MySQL
+                return frame.getService().serverClock();   // worker thread: asks the server
             }
 
             @Override

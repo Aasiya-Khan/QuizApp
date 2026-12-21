@@ -393,3 +393,14 @@
   - **Limit:** tokens and the remembered answers live in memory. After a server restart students log in again and press Start (the MySQL attempt is resumed with its original deadline); a result submitted before the restart can't be reopened (only the score is in MySQL).
   - `synchronized (state)`: two Submit requests for the same attempt at the same moment: one waits, then gets 409.
 - **Learned:** When a student logs in, the server gives them a secret ticket (token) and remembers it. With that ticket they can start a quiz and send their answers, and the server marks them itself, so the correct answers never have to be sent to the student's device.
+
+## S6-03 · Desktop app talks HTTP: ApiClient replaces the DAOs in the GUI (21 Dec)
+- **Did:** new `client/ApiClient` (Java's built-in `java.net.http.HttpClient` + Jackson) with the same methods the GUI used on `QuizService`: `login(server, id)`, `listQuizzes()`, `serverClock()` (new `GET /api/time`), `startQuiz()`, `submit()`, `defaultServer()` ("localhost"). `QuizFrame` now holds an `ApiClient` instead of a `QuizService`; no other GUI code changed. The Server IP box accepts `10.0.0.5` (port 8080 is added) or `10.0.0.5:9090`. Timeouts: 5 s to connect, 15 s per request. Errors become the same friendly `QuizException` messages (the server's `{"error"}` text, or "Cannot reach the quiz server at …"). Test fakes moved into a shared `FakeSchool`; new `ApiClientTest` (5 tests) starts a real Javalin server on a free port and runs the whole quiz through `ApiClient`. 73 pass. The Javalin banner is switched off.
+- **Why:** the student's laptop no longer needs MySQL access or a database password; it only needs the server's address.
+- **Layers now:** GUI → `ApiClient` → (HTTP) → API (`ApiServerMain`) → Service (`StudentSessions`, `QuizService`) → DAO → MySQL. The GUI and the Service are the same classes as before; only the "wire" between them changed.
+- **Notes:**
+  - **Same methods, different insides:** because `ApiClient` copies the method names and return types of `QuizService`, the screens didn't have to change. This is why layers help.
+  - The client builds each question with `'?'` as its correct option and the order `A,B,C,D`: the options already come shuffled from the server, and the client really doesn't know the answer.
+  - `FAIL_ON_UNKNOWN_PROPERTIES = false`: if a newer server adds a JSON field, an older app ignores it instead of crashing.
+  - Port `0` in a test = "give me any free port", so the test never clashes with a running server.
+- **Learned:** The desktop app now sends its questions to the server over the network instead of opening the database itself. Because the new helper has the same method names as before, the screens stayed the same.

@@ -40,6 +40,7 @@ public class ApiServerMain {
     // Builds the server and its routes (URL -> code to run) without starting it.
     public static Javalin createApp(QuizService service, StudentSessions sessions) {
         return Javalin.create(config -> {
+            config.startup.showJavalinBanner = false;   // keep the server window (and test output) short
             config.routes.get("/api/health", ctx -> ctx.json(Map.of("status", "ok")));
             config.routes.get("/api/time", ctx -> ctx.json(new Dtos.TimeDto(Dtos.time(service.serverClock().now()))));
 

@@ -51,7 +51,7 @@ class LoginPanel extends JPanel {
         loginButton.setFont(Style.BODY);
         hint.setFont(Style.BODY);
 
-        // Pre-fill the server box with db.host from db.properties.
+        // Pre-fill the server box ("localhost"); a port may be added, e.g. 10.0.0.5:8080.
         serverField.setText(frame.getService().defaultServer());
 
         ActionListener doLogin = e -> frame.login(serverField.getText(), idField.getText());
