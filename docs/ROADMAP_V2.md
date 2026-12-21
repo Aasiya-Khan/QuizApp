@@ -23,7 +23,9 @@ web dashboard, and the server, not the student's device, holds the correct answe
 | S10 | Students on phones (browser test page) | v2.0-beta2 | ☑ |
 | S8 | Join without an IP (QR code + LAN auto-discovery) | v2.0-beta3 | ☑ |
 | S9 | Teacher web dashboard | v2.0-rc1 | ☑ |
-| S11 | Live monitor (WebSockets) | v2.0 | ☐ |
+| S11 | Live monitor (WebSockets) | v2.0 | ☑ |
+
+**v2 complete (21 Dec): all sprints ☑, FR-21 … FR-45 ☑ (see `docs/FRD_V2.md`).**
 
 Order changed on 21 Dec: S10 was done before S8 and S9 (the table is in build order). The sprint names stay the same;
 the tags moved: S10 → `v2.0-beta2`, S8 → `v2.0-beta3`, S9 → `v2.0-rc1`, S11 → `v2.0`.
@@ -143,8 +145,13 @@ the tags moved: S10 → `v2.0-beta2`, S8 → `v2.0-beta3`, S9 → `v2.0-rc1`, S1
   disconnected; a Live page per test (status, time left, score, counters) without refresh; auto-reconnect that reloads the
   state. Final docs: README for v2, a retro in the learning log, the FRD complete.
 - **FR-IDs:**
-  - FR-44 ☐ The teacher sees each student's status live.
-  - FR-45 ☐ The live view recovers after a dropped connection.
+  - FR-44 ☑ The teacher sees each student's status live.
+  - FR-45 ☑ The live view recovers after a dropped connection.
 - **New concepts:** WebSockets vs polling, push events, reconnect strategies, keeping state in sync.
+- **Decisions (S11):** "disconnected" = writing but no request for 30 s (phone page and desktop app send a heartbeat every
+  10 s); events are pushed over `/ws/teacher` (teacher cookie + same Origin required); the page loads a full snapshot on
+  every (re)connect, then applies events; reconnect backoff 1 → 10 s. The first Start now uses the start time as stored
+  in the database, so every deadline agrees to the second. Final docs: README rewritten for v2, `docs/FRD_V2.md`, retro
+  in the learning log.
 - **How to test:** JUnit for the event messages and live-state logic; watch the Live page while 2–3 phones and a laptop take
   a test over the hotspot; switch the hotspot off and on for a moment and watch it reconnect.

@@ -1,225 +1,141 @@
-# QuizApp
+# QuizApp v2
 
-> **v2 in progress** (branch `v2`): an HTTP API, self-hosting without MySQL, phone browsers and joining by QR code
-> or auto-discovery, a teacher web dashboard (done) and a live monitor (next). Plan and status: [docs/ROADMAP_V2.md](docs/ROADMAP_V2.md).
-> v1.1 stays on `main`.
+Offline classroom tests. The teacher's laptop hosts the class; students take timed multiple-choice tests on their
+laptops (desktop app) or phones (any browser) over the local network: classroom Wi-Fi or a phone hotspot. No internet,
+no MySQL and no SQL needed. The server holds the correct answers and does all the marking.
 
-Offline classroom test system. Students take timed multiple-choice quizzes on their laptops;
-answers go to MySQL on the teacher's Mac over a local network (e.g. a phone hotspot). No internet needed.
+**Stack:** Java 17 · Maven · Swing (FlatLaf) · Javalin (HTTP + WebSockets) · H2 (built in) or MySQL 8 · ZXing ·
+plain HTML/CSS/JS · JUnit 5 · jpackage + GitHub Actions
+**Layers:** GUI / web page → API (`api/`) → Service (`service/`, all rules) → DAO (`dao/`) → database.
+Plan and status: [docs/ROADMAP_V2.md](docs/ROADMAP_V2.md) · requirements: [docs/FRD_V2.md](docs/FRD_V2.md) ·
+every step explained: [docs/LEARNING_LOG.md](docs/LEARNING_LOG.md). (v1.1 stays on branch `main`.)
 
-**Stack:** Java 17 · Maven · MySQL 8 or built-in H2 (v2) · Swing · Javalin (v2) · JUnit 5
-**Layers:** GUI (`gui/`) → Service (`service/`) → DAO (`dao/`) → MySQL. Models (`model/`) carry data between layers.
+## 1. Install
 
-## Features
+Download from the GitHub Releases (latest: `v2.0`): `QuizApp-<version>-macos-intel.dmg` (Intel Mac),
+`-macos-arm64.dmg` (Apple-silicon Mac) or `-windows.exe`. Java is inside. The apps are not signed:
+- **Mac:** open the .dmg, drag QuizApp to Applications, the first time **right-click → Open**.
+- **Windows:** **More info → Run anyway**; installs for the current user, no administrator needed.
 
-- **Live test list:** the Status column counts down by itself ("Opens in 01:59", "Open, closes in 1:45:12", "Closed")
-  and the Start button switches on when a quiz opens. It uses the server's clock (MySQL `NOW()`), not the laptop's.
-- **Shuffled questions and options:** every attempt shows the questions, and each question's four options, in a
-  random order. Marking still compares with the original correct option, so the shuffle never changes a score.
-- **Animated result screen:** a score bar fills up in about a second, with a message ("Excellent!" 80%+,
-  "Good job!" 50–79%, "Keep practising!" below 50%) and a review of every question: ✓/✗, the student's answer and the
-  correct answer, in colour and with symbols. The correct answers are only shown once the quiz has closed (server
-  time); before that the screen says "Correct answers will be shown after <closing time>".
+Students on phones install nothing.
 
-## Teacher's Mac (server)
+## 2. Teacher: host a class
 
-1. Build the database (also resets the test data):
-   ```
-   mysql -u root -p < sql/schema.sql
-   mysql -u root -p < sql/seed.sql
-   ```
-2. One time only: create the limited `student` account. Edit `sql/lan_setup.sql` and replace
-   `CHANGE_ME` with a password (don't commit it), then:
-   ```
-   mysql -u root -p < sql/lan_setup.sql
-   ```
-3. One time only: allow MySQL through the firewall:
-   System Preferences → Security & Privacy → Firewall → 🔒 unlock → Firewall Options → **+** →
-   press ⌘⇧G, type `/usr/local/mysql/bin/mysqld` → Add → "Allow incoming connections".
-   (macOS 13+: System Settings → Network → Firewall → Options.)
-4. Join the hotspot and find the Mac's IP (give it to the students):
-   ```
-   ipconfig getifaddr en0
-   ```
-5. Results: `mysql -u root -p < sql/results.sql`
+1. Open QuizApp → **Host a class**. The first time, choose a teacher password (8+ characters); later, type it.
+2. The host screen shows:
+   - the **phone address** in big text, e.g. `http://10.69.126.103:8080`, and a **QR code** for it;
+   - the Server IP for laptops; the **class name** (type a name → **Rename**);
+   - a firewall hint if needed (Mac: click **Allow** when macOS asks about incoming connections).
+3. Add students and tests: **Import class list (CSV)…** (`student_id,name`) and **Import a test (CSV)…** (title,
+   topic, opens / closes as `2026-12-22 09:00`, minutes, and a questions file
+   `question,option_a,option_b,option_c,option_d,correct`, see `docs/sample_test.csv`). Every row is checked first; any
+   problem is listed with its line number and nothing is saved. Or use the dashboard (below).
+4. **Open teacher dashboard** for results, tests, the class and the Live view. **Stop hosting** (or closing the window)
+   stops the server.
 
-## How to add a test from a spreadsheet (teacher's Mac, terminal)
+## 3. Students
 
-1. In Excel or Google Sheets, make these 6 columns with this header row:
-   ```
-   question,option_a,option_b,option_c,option_d,correct
-   ```
-   One question per row; `correct` is A, B, C or D. Save as **CSV** into `docs/` (example: `docs/sample_test.csv`).
-2. Copy `sql/tests/import_template.sql` to e.g. `sql/tests/my_test.sql` and change every `CHANGE THIS`
-   value: title, topic, opens/closes (`YYYY-MM-DD HH:MM:SS`), duration (minutes; `999999` = no time limit), and the CSV path.
-3. Once after each MySQL restart, allow file loading (as root, inside `mysql -u root -p`):
-   ```sql
-   SET GLOBAL local_infile = 1;
-   ```
-   (`SET PERSIST local_infile = 1;` keeps it on after restarts.)
-4. From the project folder, run it with the MySQL 8 client:
-   ```
-   /usr/local/mysql/bin/mysql --local-infile=1 -u root -p < sql/tests/my_test.sql
-   ```
-5. **Read the output.** `SHOW WARNINGS` must print nothing, and `questions_loaded` must equal the number of rows in your CSV.
-
-**Limitation:** a bad row (e.g. `correct` = `E`) is **skipped with a warning**, the other rows and the quiz are still saved,
-and the warning doesn't say which row it was. If the count is short, fix the CSV, delete the quiz
-(`DELETE FROM quizzes WHERE quiz_id = <id>;`, its questions go with it) and run the script again.
-Empty options are not caught either, so check the CSV before importing.
-
-## Student laptop
-
-> v1.1 setup. In v2 (above) the student laptop needs only `quizapp.jar`, no `db.properties`.
-
-Needs Java 17 or newer. Put these two files in one folder:
-- `quizapp.jar`: built with `mvn package` (IntelliJ: Maven panel → Lifecycle → package), found in `target/`
-- `db.properties`: copied from `db.properties.example`, with `db.user=student` and the student password
-
-Start it from that folder:
-```
-java -jar quizapp.jar
-```
-Type the teacher's IP in **Server IP**, then your student ID.
-
-## v2: server and student app over HTTP (S5–S6, in progress)
-
-In v2 only the **teacher's Mac** talks to MySQL (database **quizapp_v2**, made with `sql/schema.sql` + `sql/seed.sql`;
-the v1 database `quizapp` is never touched). Students' laptops talk HTTP to the Mac and need **no database password**.
-
-**1. Teacher's Mac: start the server**
-- IntelliJ → run `com.quizapp.api.ApiServerMain`, or from a folder that has the server's `db.properties` (root/server
-  account, never given to students): `java -cp quizapp.jar com.quizapp.api.ApiServerMain`.
-- It prints the address students type, e.g. `Other devices: http://10.82.134.103:8080/api/health (students type 10.82.134.103 as Server IP)`. Ctrl+C stops it.
-
-**2. Student laptop: run the app**
-- Needs Java 17+ and only `quizapp.jar` (no `db.properties` any more). Same Wi-Fi or hotspot as the Mac.
-- `java -jar quizapp.jar` → **Server IP**: the Mac's IP (port 8080 is added; `IP:port` also works) → student ID.
-- Everything else looks like v1.1; the server now checks the rules and marks the answers.
-
-**3. Endpoints**
-| Request | Needs token | Answer |
-|---|---|---|
-| `GET /api/health` | no | `{"status":"ok"}` |
-| `GET /api/time` | no | `{"now":"2026-12-21T10:00:00"}` (server clock) |
-| `POST /api/login` `{"studentId":"126M1H001"}` | no | `{"token":"…","studentId":"…","name":"…"}` |
-| `GET /api/quizzes` | yes | list: id, title, topic, opens_at, closes_at, duration_minutes, status (OPEN / UPCOMING / CLOSED), alreadyAttempted |
-| `POST /api/quizzes/{id}/start` | yes | attemptId, quiz, deadline, serverNow, questions (shuffled, **no correct answers**) |
-| `POST /api/attempts/{id}/submit` `{"answers":{"12":"B"}}` | yes | score, total, percent, message, review ✓/✗ (correct answers only after the quiz closes) |
-| `GET /api/attempts/{id}/result` | yes | the same result again |
-
-Token: send `Authorization: Bearer <token>` from the login answer. Errors are `{"error":"…"}` with 400 (bad request),
-401 (not logged in), 403 (not allowed, e.g. not open yet or someone else's attempt), 404 (not found),
-409 (already attempted, closed, time up), 500 (bug) or 503 (database not reachable).
-
-**4. Test from a phone (browser):** connect the phone to the same hotspot and open `http://<Mac IP>:8080/api/health`.
-Since S10 the phone can also take the test: open `http://<Mac IP>:8080/` (see the S10 section below).
-
-**5. macOS firewall:** if the firewall is on, macOS asks "Allow incoming connections?" the first time the server starts:
-click **Allow**. Otherwise: System Preferences → Security & Privacy → Firewall → 🔒 → Firewall Options → **+** → add the
-`java` you start the server with (`/usr/libexec/java_home` + `/bin/java`) → "Allow incoming connections".
-(macOS 13+: System Settings → Network → Firewall → Options.)
-
-**Limits (S6):** logins and submitted answers are kept in the server's memory. If the server restarts, students log in
-again and press Start: the attempt continues with its original deadline. A result submitted before the restart can't be
-reopened (the score is safe in MySQL). A late starter's deadline is still capped at the closing time, as in v1.
-
-## v2: host a class without MySQL (S7, v2.0-beta1)
-
-**Install:** download from the GitHub Release of `v2.0-beta1`: `QuizApp-v2.0-beta1-macos-intel.dmg` (Intel Mac),
-`-macos-arm64.dmg` (Apple-silicon Mac) or `-windows.exe`. Java is inside: nothing else to install. The apps are not
-signed: Mac → open the .dmg, drag QuizApp to Applications, the first time **right-click → Open**; Windows → **More info →
-Run anyway**. Build the .dmg yourself: `bash packaging/build-mac.sh` → `target/installer/QuizApp-2.0.0.dmg`.
-
-**Start screen:** **Host a class** (teacher) or **Join a class** (student, the S6 login: Server IP + student ID).
-
-**Host a class**
-- First time: choose a teacher password (at least 8 characters). Later: type it. Only a salted PBKDF2 hash is saved,
-  in `~/QuizApp/teacher.properties`.
-- The app starts the server and the database itself and shows the **IP : port** students type, in large text, plus a
-  firewall hint if needed (Mac: click **Allow** when macOS asks about incoming connections).
-- **Import class list (CSV)…**: header `student_id,name`. An ID that exists gets the new name.
-- **Import a test (CSV)…**: title, topic, opens / closes (`2026-12-22 09:00`), duration in minutes (999999 = no limit)
-  and a questions file in the usual format `question,option_a,option_b,option_c,option_d,correct` (see
-  `docs/sample_test.csv`). Every row is checked first; any problem is listed with its line number and **nothing** is
-  saved. A valid file is saved in one transaction.
-- **Stop hosting** (or closing the window) stops the server.
-
-**Database (`db.type` in `db.properties`)**
-- `h2` (default; the installed app has no `db.properties`): built-in database, the file `~/QuizApp/data/quizapp.mv.db`.
-  Tables are created on the first run. Back it up by copying that folder while QuizApp is closed.
-- `mysql`: as before (`db.host`, `db.port`, `db.name=quizapp_v2`, `db.user`, `db.password`). Use this in IntelliJ for
-  your own MySQL setup.
-
-**Installers built by GitHub Actions** (`.github/workflows/installers.yml`): pushing a `v2.*` tag builds the two .dmg
-files and the .exe and attaches them to a GitHub Release. `packaging/check-no-secrets.sh` stops the build if a
-`db.properties`, password file or database file would end up inside.
-
-## v2: students on phones (S10, v2.0-beta2)
-
-Any phone with a browser can take a test: no app to install.
-
-- **Teacher:** Host a class. The host screen shows the phone address in big text, e.g. **`http://10.69.126.103:8080`**
-  (type the `http://` too; no QR code until S8).
-- **Student:** connect the phone to the same Wi-Fi or hotspot, open that address in Safari or Chrome, and log in with
-  the student ID → the test list counts down by itself → **Start** → tap an answer for each question (each tap is saved
-  on the server: "Saved ✓") → **Submit**, or wait: at 00:00 the page submits by itself → result with ✓/✗.
-- **Reload, locked phone, battery died:** open the page again (log in again if asked) and the same test continues, with
-  the answers saved so far. The time keeps running, so nobody gains time. If the time ran out while the phone was locked,
+- **Phone:** join the same Wi-Fi / hotspot, scan the QR code (or type the address with `http://`), log in with the
+  student ID → test list with live countdowns → **Start** → tap answers ("Saved ✓") → **Submit**, or the page
+  submits by itself at 00:00 → score and ✓/✗ review.
+- **Laptop (desktop app):** QuizApp → **Join a class** → choose the class from **Classes on this network** (or type
+  the Server IP) → student ID. Same rules and result screen.
+- **Reload, locked phone, flat battery:** open the page again (log in again if asked): the same test continues with the
+  answers saved so far. The time keeps running, so nobody gains time. If the time ran out while the phone was locked,
   the answers saved before the deadline are marked.
-- **New request:** `PUT /api/attempts/{id}/answers` `{"answers":{"12":"B"}}` → `{"saved":1}` (token needed; refused
-  with 409 after the deadline). The start answer now also has `savedAnswers`.
+- **Rules (all checked by the server, with the server's clock):** a test can only be started while it is open; one
+  attempt per student; the deadline is start + duration, but never after the test closes; 30 s grace for slow
+  networks; questions and options are shuffled per attempt; correct answers are shown only after the test closes.
 
-**Manual checklist (2–3 phones and a laptop on the hotspot)**
-1. Host a class on the Mac. Import the class list and a test that is open now with a duration of a few minutes.
-2. Phone 1 opens the address from the host screen. *Expect:* "Student login", no sideways scrolling, buttons easy to tap.
-3. Log in with a wrong ID. *Expect:* "Student ID not found". Then log in with a real ID. *Expect:* your name at the top,
-   the test with "Open · closes in …" counting down, and Start.
-4. Start, answer 2 questions. *Expect:* "2 / 10 answered", "Saved ✓", the timer counting down.
-5. Pull down to reload (or close the tab and open the address again). *Expect:* "Welcome back", the same questions in the
-   same order, your 2 answers still chosen, the timer **not** reset.
-6. Phone 2 starts the same test, answers a few, then locks the screen until the timer has passed 0:00 (wait one minute
-   more). Unlock. *Expect:* the result appears by itself; only the answers given before the time ran out are counted.
-7. Phone 1 submits. *Expect:* the score and a ✓/✗ review. Reload. *Expect:* the same result. Back to my tests →
-   "Done ✓", no Start button.
-8. The laptop with the QuizApp app joins with the Server IP shown under the address and takes the test too.
-9. Turn the hotspot off on a phone mid-test, tap an answer. *Expect:* "Not saved yet: will retry"; turn it back on →
-   "Saved ✓".
+## 4. Teacher dashboard (`http://<IP>:8080/teacher`)
 
-## v2: join without an IP (S8, v2.0-beta3)
+Log in with the teacher password (on the host computer or any device on the class network).
+- **Live:** every student of the class with Not started / Logged in / Writing / Disconnected (silent 30 s) / Time up /
+  Submitted, time left, answers so far and score, updated the moment it happens (WebSocket). If the connection drops,
+  it reconnects by itself and reloads.
+- **Results:** per test, score, % and status; class average; **Export CSV** (opens in Excel); **Reset** an attempt so a
+  student can start again.
+- **Tests:** create (with the questions CSV), **Edit** title / topic / window / minutes (e.g. 10 more minutes while they
+  write), **New questions…** (only before anyone started), **Delete**.
+- **Class:** add, remove (also removes their results) or import students.
 
-- **Laptops:** Join a class shows **Classes on this network**, e.g. "Class 10B (10.69.126.103)". Choose yours (or
-  double-click) and type your student ID. Typing the Server IP by hand still works.
-- **Phones:** scan the **QR code** on the host screen with the camera app; it opens `http://<IP>:8080`, the S10 page.
-- **Class name:** on the host screen, type a name and press **Rename** (saved for next time).
-- **How it works:** while hosting, the teacher's computer sends a small UDP broadcast every 2 seconds to port **8081**:
-  `{"app":"QuizApp","className":"Class 10B","ip":"10.69.126.103","port":8080}`.
-- **Firewall (UDP):** the *student's* laptop must be allowed to receive on UDP 8081. Mac: when macOS asks whether
-  QuizApp may accept incoming connections, click **Allow**; otherwise System Preferences → Security & Privacy →
-  Firewall → Firewall Options → QuizApp → Allow. Windows: allow QuizApp on **Private networks**. Some school or public
-  Wi-Fi networks block broadcasts between devices ("client isolation"): then the list stays empty, so use the QR code or
-  type the IP. A phone hotspot allows it.
+## 5. Database
 
-## v2: teacher web dashboard (S9, v2.0-rc1)
+`db.type` in `db.properties` (next to the app, or `src/main/resources/` in IntelliJ):
+- `h2` (default; the installed app has no `db.properties`): one file, `~/QuizApp/data/quizapp.mv.db`; the tables are
+  created on the first run. **Back up** by copying `~/QuizApp/` while QuizApp is closed.
+- `mysql`: `db.host`, `db.port`, `db.name=quizapp_v2`, `db.user`, `db.password` (never committed).
 
-- **Open it:** host screen → **Open teacher dashboard**, or `http://<IP>:8080/teacher` on any device of the class
-  network. Log in with the teacher password (the one chosen when you first hosted).
-- **Results:** choose a test: every student who started it, with score, % and "Submitted 14:41" or "Writing…". It
-  refreshes every 10 seconds. **Export CSV** downloads it for Excel. **Reset** deletes one attempt so that student can
-  start again.
-- **Tests:** create a test (title, topic, opens / closes, minutes, questions CSV), **Edit** title / topic / window /
-  minutes (e.g. give 10 more minutes while they write), **New questions…** (only before anyone has started), **Delete**.
-- **Class:** add or remove a student (removing deletes their results), import a class list CSV.
-- **Safety:** 5 wrong passwords lock that device for 5 minutes. The login is an HttpOnly cookie (8 hours) and every change
-  needs the header `X-QuizApp: 1`. The connection is plain HTTP: on a network you don't trust, use the dashboard on the
-  host computer itself.
-- **API:** `/api/teacher/login`, `logout`, `me`, `quizzes` (GET / POST), `quizzes/{id}` (PUT / DELETE),
-  `quizzes/{id}/questions` (PUT), `quizzes/{id}/results`, `quizzes/{id}/results.csv`, `attempts/{id}` (DELETE),
-  `students` (GET / POST), `students/import`, `students/{id}` (DELETE).
+Other files in `~/QuizApp/`: `teacher.properties` (the salted PBKDF2 hash of the teacher password, never the password)
+and `host.properties` (the class name).
 
-## Developer (IntelliJ)
+## 6. Network and firewall
 
-- `src/main/resources/db.properties` (git-ignored) with the root account and `db.type=mysql`; run `com.quizapp.Main`.
-  Without `db.type` (or without the file) the app uses the built-in H2 database.
-- Tests: right-click `src/test/java` → Run 'All Tests' (or `mvn test`).
-- Progress and explanations of every step: `docs/LEARNING_LOG.md`.
+| Port | What | Who must allow incoming |
+|---|---|---|
+| TCP 8080 | the server: student API, phone page, dashboard, Live WebSocket | the **host** |
+| UDP 8081 | "a class is here" broadcast every 2 s | each **student laptop** (for the class list) |
+
+Mac: click **Allow** when asked, or System Preferences → Security & Privacy → Firewall → Firewall Options → QuizApp →
+Allow (macOS 13+: System Settings → Network → Firewall → Options). Windows: allow QuizApp on **Private networks**.
+Some school / public Wi-Fi isolates devices from each other: then use a phone hotspot or your own router.
+
+## 7. Security in short
+
+- Students never get database access; the student app and the phone page only talk HTTP. Correct answers never leave
+  the server before the test closes. Marking happens on the server.
+- Student login: a random token (UUID) per login. Teacher login: an **HttpOnly, SameSite=Strict** cookie (8 h); every
+  change needs the header `X-QuizApp: 1` (CSRF); the Live WebSocket checks the cookie and the Origin; 5 wrong
+  passwords lock that device for 5 minutes.
+- The pages never insert text as HTML (no XSS); CSV export defuses Excel formulas; installers are checked for secrets
+  (`packaging/check-no-secrets.sh`).
+- **Limit:** plain HTTP. On a network you don't trust, use the dashboard on the host computer itself.
+
+## 8. API
+
+Errors are `{"error":"…"}` with 400 / 401 / 403 / 404 / 409 / 429 / 503. Times look like `2026-12-21T10:00:00`
+(server clock); the teacher API's forms use `2026-12-22 09:00`.
+
+| Student (token: `Authorization: Bearer <token>`) | |
+|---|---|
+| `GET /api/health`, `GET /api/time` | no token |
+| `POST /api/login` `{"studentId":"S101"}` | → `{"token","studentId","name"}` |
+| `GET /api/quizzes` | list with status OPEN / UPCOMING / CLOSED and `alreadyAttempted` |
+| `POST /api/quizzes/{id}/start` | attempt, deadline, serverNow, shuffled questions (no answers), `savedAnswers` |
+| `PUT /api/attempts/{id}/answers` `{"answers":{"12":"B"}}` | autosave, refused after the deadline |
+| `POST /api/attempts/{id}/submit` | score, review (answers only after closing) |
+| `GET /api/attempts/{id}/result` | the result again |
+| `POST /api/heartbeat` | "still here" (every 10 s while writing) |
+
+| Teacher (cookie `quizapp_teacher`; changes need `X-QuizApp: 1`) | |
+|---|---|
+| `POST /api/teacher/login` `{"password"}`, `POST /api/teacher/logout`, `GET /api/teacher/me` | |
+| `GET`/`POST /api/teacher/quizzes`, `PUT`/`DELETE /api/teacher/quizzes/{id}`, `PUT …/{id}/questions` | tests |
+| `GET /api/teacher/quizzes/{id}/results`, `…/results.csv`, `DELETE /api/teacher/attempts/{id}` | results, reset |
+| `GET /api/teacher/quizzes/{id}/live` + WebSocket `/ws/teacher` | snapshot + pushed events |
+| `GET`/`POST /api/teacher/students`, `POST …/students/import`, `DELETE …/students/{id}` | class list |
+
+Broadcast (UDP 8081): `{"app":"QuizApp","className":"Class 10B","ip":"10.69.126.103","port":8080}`.
+
+## 9. Develop, test, build
+
+- IntelliJ: run `com.quizapp.Main` (the app) or `com.quizapp.api.ApiServerMain` (the server alone, in a terminal; with
+  MySQL use `sql/schema.sql` + `sql/seed.sql`, and `sql/results.sql` for results).
+- Tests: `mvn test` (134 JUnit tests: rules, DAOs on a temporary H2 database, real HTTP and WebSocket round trips).
+- Desktop jar: `mvn package` → `target/quizapp.jar` (no `db.properties` inside).
+- Mac installer: `bash packaging/build-mac.sh` → `target/installer/QuizApp-2.0.0.dmg`.
+- Release: push a `v2.*` tag → GitHub Actions builds both .dmg files and the .exe, checks them for secrets, and
+  attaches them to a GitHub Release (`.github/workflows/installers.yml`).
+
+**Manual checklist (2–3 phones and a laptop on the hotspot):** host a class; phone 1 scans the QR code, logs in (a wrong
+ID is refused), starts, answers 2, reloads (same questions, answers kept, timer not reset); phone 2 starts and locks
+the screen until 1 minute after 00:00 (only the answers before the deadline count); the laptop joins from the class
+list; the teacher watches the **Live** tab (Writing → Disconnected after 30 s of a dead phone → Submitted) and exports
+the results.
+
+## 10. Known limits
+
+- Student logins, saved-but-not-submitted answers and the Live "connected" state are kept in the server's memory: if
+  hosting stops, students log in and press Start again (the attempt continues with its original deadline; submitted
+  scores are always in the database).
+- Plain HTTP (no HTTPS); unsigned installers; one class (one database) per host computer at a time.

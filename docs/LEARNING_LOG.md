@@ -635,3 +635,18 @@
   - **Exponential backoff:** when the server is gone, retrying every 100 ms from 30 laptops would only add load; doubling the wait (up to 10 s) is gentle and still quick.
   - The page uses `location.host`, so the same code works on `localhost` and on the LAN IP.
 - **Learned:** The teacher's Live page shows every student's status and time left, and it changes by itself the moment a student does something. If the connection breaks, it reconnects on its own and reloads everything, so nothing is missed.
+
+## S11-03 · Sprint S11 done: README for v2, FRD, roadmap, retro, tag v2.0 (21 Dec)
+- **Did:** README rewritten for v2 as one guide (install, host, students, dashboard, database, network table, security, full API, develop/test/build, manual checklist, known limits). New `docs/FRD_V2.md`: FR-21 … FR-45, all ☑, each with the test or check that proves it. ROADMAP: S11 and FR-44, FR-45 ☑, S11 decisions, "v2 complete". Tag `v2.0` (a full release, not a pre-release).
+- **Why:** the final sprint-end checklist of the roadmap.
+- **Learned:** v2 is finished: the requirements document lists every feature and which test proves it, and the README explains the whole app in one place.
+
+## Retro · v2 (S5 → S11, 21 Dec)
+- **What v2 became:** one installer; the teacher clicks Host a class; students join from a class list, a QR code or a phone browser; the server marks everything; the teacher manages tests, results and the class in a dashboard and watches the class live. 7 sprints, 30 commits since v1.2, 134 JUnit tests, tags `v2.0-alpha1` … `v2.0`.
+- **What worked well:**
+  - **The layers paid off again and again:** the GUI didn't change when it moved from DAOs to HTTP (S6); the DAOs didn't change when MySQL became H2 (S7); the phone page, the dashboard and the Live page are just new "waiters" in front of the same Service.
+  - **"The server is the truth"** (deadline, marking, saved answers) made the hard cases simple: a reload, a locked phone or a wrong phone clock can't give extra time.
+  - **Testing in a real browser** found bugs no unit test had: a Start button on an unopened test (CSS), a wrong teacher password that showed no message, a 1-second deadline difference (database rounding), and two unclear labels.
+- **What was hard:** time (client vs server clocks, rounding, locked phones), security details that are easy to miss (HttpOnly cookies, CSRF, WebSocket origin, CSV formulas, per-device lockout), and CI (a GitHub token without `workflow` permission; Intel vs Apple-silicon installers).
+- **If I continued:** save in-progress answers and sessions in the database (survive a host restart); HTTPS with a local certificate; signed installers; teacher accounts for more than one teacher; accessibility review with a screen reader; a question bank with images.
+- **Learned:** _(write in my own words: the three most important things v2 taught me)_
