@@ -1,5 +1,9 @@
 # QuizApp
 
+> **v2 in progress** (branch `v2`): an HTTP API, self-hosting without MySQL, joining by QR code or auto-discovery,
+> a teacher web dashboard, phone browsers and a live monitor. Plan and status: [docs/ROADMAP_V2.md](docs/ROADMAP_V2.md).
+> v1.1 stays on `main`.
+
 Offline classroom test system. Students take timed multiple-choice quizzes on their laptops;
 answers go to MySQL on the teacher's Mac over a local network (e.g. a phone hotspot). No internet needed.
 

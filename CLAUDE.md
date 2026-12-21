@@ -32,3 +32,34 @@
 ## Security
 - Never print, commit or copy the contents of src/main/resources/db.properties.
 - Secrets live only in git-ignored files.
+
+## v2 rules
+- Work only in ~/IdeaProjects/QuizApp-v2, only on branch v2. Never commit to or merge into main,
+  never force-push, never rewrite history, never delete or move tags.
+- Use ONLY the database quizapp_v2. Never connect to, drop or modify the database quizapp.
+- Never commit db.properties or any secret; run git status before every commit.
+- One sprint per request. When a sprint is done, stop and wait.
+
+## Token budget (use tokens carefully)
+- Read only the files the current step needs. Search first (grep / find with a precise pattern) instead
+  of opening files to look around. Never read target/, .idea/, dist/ or jars.
+- Don't re-read a file you already read this session unless it changed. Read large files in parts.
+- Make edits directly; don't print whole files or long code back to me. Show a diff only when asked
+  or when a step is risky (SQL that drops or changes data).
+- Run commands quietly: mvn -q, and pipe long output through tail -n 30. Run the full test suite once
+  per commit, not after every small edit.
+- Batch related edits into one step. Don't refactor, rename or restyle code the task doesn't need.
+- Keep replies short: bullets, no long explanations, no repeating my prompt. The end-of-sprint
+  summary is the only long-ish reply.
+- If something fails twice, stop and tell me instead of trying many variations.
+
+## Sprint workflow (every sprint)
+- Small steps; one commit per step: "S<sprint>-<nn>: <what>"; push after every commit.
+- Each step: a Did / Why / Learned entry in docs/LEARNING_LOG.md (Learned in plain beginner words, 1–3 lines).
+- JUnit tests for new rules/endpoints where it fits; mvn -q test before every commit.
+- Layers stay: GUI/web → API → Service → DAO → DB. Business rules stay in the Service layer.
+- At sprint end: update FRD statuses, mark the sprint done in docs/ROADMAP_V2.md, update the README,
+  create and push the sprint's tag.
+- Finish with: (1) what was built in 5 bullets + files changed, (2) one request traced through every
+  layer in plain words for my viva, (3) exactly what I must test myself (phone / second laptop steps
+  and what I should see), (4) 3 quick questions for me. Then stop.
