@@ -34,6 +34,7 @@ public class ApiServerMain {
         return Javalin.create(config -> {
             config.routes.get("/api/health", ctx -> ctx.json(Map.of("status", "ok")));
             config.routes.get("/api/quizzes", ctx -> ctx.json(quizList(service)));
+            ApiErrors.register(config);   // friendly {"error": "..."} answers instead of stack traces
         });
     }
 

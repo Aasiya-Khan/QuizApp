@@ -353,3 +353,13 @@
   - Times are sent as text `2026-12-21T10:00:00` (ISO 8601) with a fixed pattern, so seconds are always shown.
   - The test builds a real `QuizService` with fake DAOs (anonymous subclasses), so no MySQL and no server are needed.
 - **Learned:** The API puts each quiz into a small "envelope" (the DTO) that only has the fields students may see. The Service still decides open, upcoming or closed with the server's clock; the API just copies the answer into the envelope.
+
+## S5-03 · Friendly JSON errors (21 Dec)
+- **Did:** new `api/ApiErrors`: every problem is answered as `{"error":"..."}` with a status code. `QuizException` → 400 (a rule said no) or 503 (the database can't be reached); any other exception → 500 with a general message (the stack trace is printed only in the server window); unknown URL → 404 `{"error":"Not found: GET /api/quizes"}`. New `ApiErrorsTest` (3 tests). 56 tests pass. Checked with curl: 404 for a typo, and 503 when the server's db.properties points at a port where no MySQL is running.
+- **Why:** a client (desktop app now, phone page later) needs a short message it can show the student, not a page of Java errors. Stack traces can also reveal internal details.
+- **Notes:**
+  - **HTTP status codes:** 2xx = OK, 4xx = the client asked for something wrong, 5xx = the server has a problem. 503 "Service Unavailable" means "I'm up, but something I depend on (MySQL) isn't".
+  - `config.routes.exception(QuizException.class, ...)` = "if this kind of exception escapes a route, run this code instead of crashing the request".
+  - The more specific handler (`QuizException`) wins over the general one (`Exception`).
+  - We re-use the Service's messages: `databaseError()` already turns an SQLException into friendly text.
+- **Learned:** When something goes wrong, the server now answers with a short JSON message and a number (400, 404, 500, 503) that says whose fault it is. The long technical error is only printed on the teacher's screen.
