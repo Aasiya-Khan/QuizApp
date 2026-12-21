@@ -1,0 +1,199 @@
+package com.quizapp.service;
+
+import com.quizapp.dao.AttemptDAO;
+import com.quizapp.dao.QuizDAO;
+import com.quizapp.dao.StudentDAO;
+import com.quizapp.model.Question;
+import com.quizapp.model.Quiz;
+import com.quizapp.model.QuizSummary;
+import com.quizapp.model.ResultRow;
+import com.quizapp.model.Student;
+
+import java.sql.SQLException;
+import java.sql.SQLIntegrityConstraintViolationException;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+
+// S9: the rules of the teacher dashboard. The API only checks the login and passes requests on; every decision
+// (what may be changed, when, and what it does to students' attempts) is made here.
+public class TeacherService {
+
+    private static final DateTimeFormatter CSV_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
+    private final QuizDAO quizDAO;
+    private final AttemptDAO attemptDAO;
+    private final StudentDAO studentDAO;
+    private final ImportService imports;
+
+    public TeacherService() {
+        this(new QuizDAO(), new AttemptDAO(), new StudentDAO());
+    }
+
+    public TeacherService(QuizDAO quizDAO, AttemptDAO attemptDAO, StudentDAO studentDAO) {
+        this.quizDAO = quizDAO;
+        this.attemptDAO = attemptDAO;
+        this.studentDAO = studentDAO;
+        this.imports = new ImportService(studentDAO, quizDAO);
+    }
+
+    // ---- tests ----
+
+    public List<QuizSummary> tests() throws QuizException {
+        try {
+            return quizDAO.findSummaries();
+        } catch (SQLException e) {
+            throw db(e);
+        }
+    }
+
+    // A new test with its questions (same checks as the host screen's import). Returns the new quiz id.
+    public int createTest(String title, String topic, String opens, String closes, String duration, String csv)
+            throws QuizException {
+        return imports.importTest(title, topic, opens, closes, duration, csv);
+    }
+
+    // Title, topic, window and duration may always be changed (e.g. give the class 10 more minutes).
+    public void updateTest(int quizId, String title, String topic, String opens, String closes, String duration)
+            throws QuizException {
+        Quiz checked = ImportService.checkTestDetails(title, topic, opens, closes, duration);
+        Quiz quiz = new Quiz(quizId, checked.getTitle(), checked.getTopic(), checked.getOpensAt(),
+                checked.getClosesAt(), checked.getDurationMinutes());
+        try {
+            if (!quizDAO.update(quiz)) {
+                throw notFound();
+            }
+        } catch (SQLException e) {
+            throw db(e);
+        }
+    }
+
+    // New questions replace the old ones, but only before anyone has started: otherwise scores and reviews
+    // of students who already wrote it would no longer match their questions.
+    public int replaceQuestions(int quizId, String csv) throws QuizException {
+        List<Question> questions = ImportService.checkQuestions(csv);
+        try {
+            if (quizDAO.findById(quizId) == null) {
+                throw notFound();
+            }
+            if (quizDAO.countAttempts(quizId) > 0) {
+                throw new QuizException(QuizException.Kind.CONFLICT, "Students have already started this test, so "
+                        + "its questions can't be changed. Create a new test instead (or delete this one).");
+            }
+            quizDAO.replaceQuestions(quizId, questions);
+            return questions.size();
+        } catch (SQLException e) {
+            throw db(e);
+        }
+    }
+
+    // Deletes the test with all its questions and results (the page asks for confirmation first).
+    public void deleteTest(int quizId) throws QuizException {
+        try {
+            if (!quizDAO.delete(quizId)) {
+                throw notFound();
+            }
+        } catch (SQLException e) {
+            throw db(e);
+        }
+    }
+
+    // ---- results ----
+
+    public List<ResultRow> results(int quizId) throws QuizException {
+        try {
+            if (quizDAO.findById(quizId) == null) {
+                throw notFound();
+            }
+            return attemptDAO.findResults(quizId);
+        } catch (SQLException e) {
+            throw db(e);
+        }
+    }
+
+    // The results as CSV for Excel / Google Sheets.
+    public String resultsCsv(int quizId) throws QuizException {
+        StringBuilder csv = new StringBuilder("student_id,name,score,total,percent,started_at,submitted_at\r\n");
+        for (ResultRow r : results(quizId)) {
+            csv.append(cell(r.studentId())).append(',')
+               .append(cell(r.name())).append(',')
+               .append(r.score() == null ? "" : r.score()).append(',')
+               .append(r.total() == null ? "" : r.total()).append(',')
+               .append(r.score() == null || r.total() == null || r.total() == 0 ? ""
+                       : String.valueOf(Math.round(100.0 * r.score() / r.total()))).append(',')
+               .append(r.startedAt() == null ? "" : r.startedAt().format(CSV_TIME)).append(',')
+               .append(r.submittedAt() == null ? "" : r.submittedAt().format(CSV_TIME)).append("\r\n");
+        }
+        return csv.toString();
+    }
+
+    // Lets a student take the test again (e.g. the laptop died and the time ran out): the attempt is deleted.
+    public void resetAttempt(int attemptId) throws QuizException {
+        try {
+            if (!attemptDAO.delete(attemptId)) {
+                throw new QuizException(QuizException.Kind.NOT_FOUND, "Attempt not found.");
+            }
+        } catch (SQLException e) {
+            throw db(e);
+        }
+    }
+
+    // ---- class list ----
+
+    public List<Student> students() throws QuizException {
+        try {
+            return studentDAO.findAll();
+        } catch (SQLException e) {
+            throw db(e);
+        }
+    }
+
+    public String importClassList(String csv) throws QuizException {
+        return imports.importClassList(csv);
+    }
+
+    public Student addStudent(String studentId, String name) throws QuizException {
+        Student s = ImportService.checkStudent(studentId, name);
+        try {
+            studentDAO.insert(s);
+            return s;
+        } catch (SQLIntegrityConstraintViolationException duplicate) {
+            throw new QuizException(QuizException.Kind.CONFLICT, "Student ID " + s.getStudentId() + " is already on the list.");
+        } catch (SQLException e) {
+            throw db(e);
+        }
+    }
+
+    // Removes the student and their results (the page asks for confirmation first).
+    public void removeStudent(String studentId) throws QuizException {
+        try {
+            if (!studentDAO.delete(studentId)) {
+                throw new QuizException(QuizException.Kind.NOT_FOUND, "Student not found: " + studentId);
+            }
+        } catch (SQLException e) {
+            throw db(e);
+        }
+    }
+
+    // ---- helpers ----
+
+    // A CSV cell: quoted if it contains , " or a line break. A cell that starts with = + - @ is made safe with a
+    // leading ' so Excel shows it as text instead of running it as a formula (CSV injection).
+    static String cell(String value) {
+        String v = value == null ? "" : value;
+        if (!v.isEmpty() && "=+-@\t\r".indexOf(v.charAt(0)) >= 0) {
+            v = "'" + v;
+        }
+        if (v.contains(",") || v.contains("\"") || v.contains("\n") || v.contains("\r")) {
+            v = "\"" + v.replace("\"", "\"\"") + "\"";
+        }
+        return v;
+    }
+
+    private static QuizException notFound() {
+        return new QuizException(QuizException.Kind.NOT_FOUND, "Test not found.");
+    }
+
+    private static QuizException db(SQLException e) {
+        return new QuizException("The database could not be reached or failed.", e);
+    }
+}

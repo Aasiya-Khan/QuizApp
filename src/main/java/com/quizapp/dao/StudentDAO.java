@@ -1,5 +1,6 @@
 package com.quizapp.dao;
 
+import java.util.ArrayList;
 import com.quizapp.model.Student;
 import com.quizapp.util.DBConnection;
 
@@ -63,6 +64,51 @@ public class StudentDAO {
                 return new int[] {added, updated};
             } catch (SQLException e) {
                 conn.rollback();         // something failed: undo every row of this import
+                throw e;
+            }
+        }
+    }
+
+    // ---- S9: the teacher's class list ----
+
+    // The whole class list, sorted by ID.
+    public List<Student> findAll() throws SQLException {
+        List<Student> list = new ArrayList<>();
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement("SELECT student_id, name FROM students ORDER BY student_id");
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                list.add(new Student(rs.getString("student_id"), rs.getString("name")));
+            }
+        }
+        return list;
+    }
+
+    // Adds one student. An ID that already exists makes the database throw (PRIMARY KEY).
+    public void insert(Student s) throws SQLException {
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement("INSERT INTO students (student_id, name) VALUES (?, ?)")) {
+            ps.setString(1, s.getStudentId());
+            ps.setString(2, s.getName());
+            ps.executeUpdate();
+        }
+    }
+
+    // Removes a student AND their attempts, in one transaction (attempts point to students, so they go first).
+    // False if there is no such student.
+    public boolean delete(String studentId) throws SQLException {
+        try (Connection conn = DBConnection.getConnection()) {
+            conn.setAutoCommit(false);
+            try (PreparedStatement attempts = conn.prepareStatement("DELETE FROM attempts WHERE student_id = ?");
+                 PreparedStatement student = conn.prepareStatement("DELETE FROM students WHERE student_id = ?")) {
+                attempts.setString(1, studentId);
+                attempts.executeUpdate();
+                student.setString(1, studentId);
+                boolean found = student.executeUpdate() == 1;
+                conn.commit();
+                return found;
+            } catch (SQLException e) {
+                conn.rollback();
                 throw e;
             }
         }

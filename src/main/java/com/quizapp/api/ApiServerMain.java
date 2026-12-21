@@ -7,6 +7,8 @@ import com.quizapp.model.Student;
 import com.quizapp.service.QuizException;
 import com.quizapp.service.QuizService;
 import com.quizapp.service.StudentSessions;
+import com.quizapp.service.TeacherService;
+import com.quizapp.service.TeacherSessions;
 import io.javalin.Javalin;
 import io.javalin.http.Context;
 import io.javalin.http.staticfiles.Location;
@@ -40,6 +42,12 @@ public class ApiServerMain {
 
     // Builds the server and its routes (URL -> code to run) without starting it.
     public static Javalin createApp(QuizService service, StudentSessions sessions) {
+        return createApp(service, sessions, new TeacherSessions(), new TeacherService());
+    }
+
+    // S9: the same, plus the teacher dashboard's API (/api/teacher/*) with its own login.
+    public static Javalin createApp(QuizService service, StudentSessions sessions,
+                                    TeacherSessions teacherSessions, TeacherService teacherService) {
         return Javalin.create(config -> {
             config.startup.showJavalinBanner = false;   // keep the server window (and test output) short
 
@@ -85,6 +93,8 @@ public class ApiServerMain {
                 Student s = student(ctx, sessions);
                 ctx.json(Dtos.ResultDto.from(sessions.result(s, intParam(ctx, "id"))));
             });
+
+            TeacherApi.register(config, teacherSessions, teacherService);   // S9: /api/teacher/*
 
             ApiErrors.register(config);   // friendly {"error": "..."} answers instead of stack traces
         });

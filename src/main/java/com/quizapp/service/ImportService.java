@@ -102,6 +102,20 @@ public class ImportService {
         return students;
     }
 
+    // S9: one student typed on the dashboard: the same rules as one row of the class list.
+    public static Student checkStudent(String studentId, String name) throws QuizException {
+        List<String> errors = new ArrayList<>();
+        String id = studentId == null ? "" : studentId.trim();
+        String n = name == null ? "" : name.trim();
+        checkText(errors, "", "Student ID", id, 20);
+        checkText(errors, "", "Name", n, 100);
+        if (id.contains(" ")) {
+            errors.add("Student ID must not contain spaces.");
+        }
+        throwIfAny(errors);
+        return new Student(id, n);
+    }
+
     // ---- a test: details typed on the host screen + questions from CSV ----
 
     // Returns the new quiz's id. opens and closes are typed as "2026-12-22 09:00".

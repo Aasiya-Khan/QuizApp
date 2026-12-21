@@ -1,5 +1,8 @@
 package com.quizapp.dao;
 
+import java.util.List;
+import java.util.ArrayList;
+import com.quizapp.model.ResultRow;
 import com.quizapp.model.Attempt;
 import com.quizapp.util.DBConnection;
 
@@ -84,5 +87,37 @@ public class AttemptDAO {
             }
         }
         return ids;
+    }
+
+    // ---- S9: the teacher's results ----
+
+    // Every attempt at one quiz with the student's name (JOIN), best score first, then by name.
+    public List<ResultRow> findResults(int quizId) throws SQLException {
+        String sql = "SELECT a.attempt_id, a.student_id, s.name, a.score, a.total, a.started_at, a.submitted_at "
+                + "FROM attempts a JOIN students s ON s.student_id = a.student_id "
+                + "WHERE a.quiz_id = ? ORDER BY a.score DESC, s.name";
+        List<ResultRow> rows = new ArrayList<>();
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, quizId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    rows.add(new ResultRow(rs.getInt("attempt_id"), rs.getString("student_id"), rs.getString("name"),
+                            rs.getObject("score", Integer.class), rs.getObject("total", Integer.class),
+                            rs.getObject("started_at", LocalDateTime.class),
+                            rs.getObject("submitted_at", LocalDateTime.class)));
+                }
+            }
+        }
+        return rows;
+    }
+
+    // Resets an attempt: the row is deleted, so the student can start the quiz again. False if there is none.
+    public boolean delete(int attemptId) throws SQLException {
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement("DELETE FROM attempts WHERE attempt_id = ?")) {
+            ps.setInt(1, attemptId);
+            return ps.executeUpdate() == 1;
+        }
     }
 }

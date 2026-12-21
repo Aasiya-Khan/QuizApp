@@ -1,5 +1,6 @@
 package com.quizapp.dao;
 
+import com.quizapp.model.QuizSummary;
 import com.quizapp.model.Question;
 import com.quizapp.model.Quiz;
 import com.quizapp.util.DBConnection;
@@ -94,6 +95,93 @@ public class QuizDAO {
             } catch (SQLException e) {
                 conn.rollback();         // e.g. one bad question: the quiz row is removed again too
                 throw e;
+            }
+        }
+    }
+
+    // ---- S9: the teacher's test management ----
+
+    // Every quiz with its number of questions, started attempts and submitted attempts (one query, sub-selects).
+    public List<QuizSummary> findSummaries() throws SQLException {
+        String sql = "SELECT " + COLUMNS + ", "
+                + "(SELECT COUNT(*) FROM questions x WHERE x.quiz_id = q.quiz_id) AS question_count, "
+                + "(SELECT COUNT(*) FROM attempts a WHERE a.quiz_id = q.quiz_id) AS started_count, "
+                + "(SELECT COUNT(*) FROM attempts a WHERE a.quiz_id = q.quiz_id AND a.submitted_at IS NOT NULL) "
+                + "AS submitted_count FROM quizzes q ORDER BY opens_at";
+        List<QuizSummary> list = new ArrayList<>();
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                list.add(new QuizSummary(mapRow(rs), rs.getInt("question_count"), rs.getInt("started_count"),
+                        rs.getInt("submitted_count")));
+            }
+        }
+        return list;
+    }
+
+    // Changes title, topic, window and duration. Returns false if there is no such quiz.
+    public boolean update(Quiz quiz) throws SQLException {
+        String sql = "UPDATE quizzes SET title = ?, topic = ?, opens_at = ?, closes_at = ?, duration_minutes = ? "
+                + "WHERE quiz_id = ?";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, quiz.getTitle());
+            ps.setString(2, quiz.getTopic());
+            ps.setObject(3, quiz.getOpensAt());
+            ps.setObject(4, quiz.getClosesAt());
+            ps.setInt(5, quiz.getDurationMinutes());
+            ps.setInt(6, quiz.getQuizId());
+            return ps.executeUpdate() == 1;
+        }
+    }
+
+    // Deletes the quiz; ON DELETE CASCADE removes its questions and attempts too. False if there is no such quiz.
+    public boolean delete(int quizId) throws SQLException {
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement("DELETE FROM quizzes WHERE quiz_id = ?")) {
+            ps.setInt(1, quizId);
+            return ps.executeUpdate() == 1;
+        }
+    }
+
+    // Replaces ALL questions of a quiz in one transaction (old ones out, new ones in, or nothing changes).
+    public void replaceQuestions(int quizId, List<Question> questions) throws SQLException {
+        String insert = "INSERT INTO questions (quiz_id, question_text, option_a, option_b, option_c, option_d, "
+                + "correct_option) VALUES (?, ?, ?, ?, ?, ?, ?)";
+        try (Connection conn = DBConnection.getConnection()) {
+            conn.setAutoCommit(false);
+            try (PreparedStatement del = conn.prepareStatement("DELETE FROM questions WHERE quiz_id = ?");
+                 PreparedStatement ps = conn.prepareStatement(insert)) {
+                del.setInt(1, quizId);
+                del.executeUpdate();
+                for (Question q : questions) {
+                    ps.setInt(1, quizId);
+                    ps.setString(2, q.getQuestionText());
+                    ps.setString(3, q.getOptionA());
+                    ps.setString(4, q.getOptionB());
+                    ps.setString(5, q.getOptionC());
+                    ps.setString(6, q.getOptionD());
+                    ps.setString(7, String.valueOf(q.getCorrectOption()));
+                    ps.addBatch();
+                }
+                ps.executeBatch();
+                conn.commit();
+            } catch (SQLException e) {
+                conn.rollback();
+                throw e;
+            }
+        }
+    }
+
+    // How many students have started (or submitted) this quiz.
+    public int countAttempts(int quizId) throws SQLException {
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement("SELECT COUNT(*) FROM attempts WHERE quiz_id = ?")) {
+            ps.setInt(1, quizId);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getInt(1);
             }
         }
     }

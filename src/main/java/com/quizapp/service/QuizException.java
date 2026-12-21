@@ -12,6 +12,7 @@ public class QuizException extends Exception {
         NOT_ALLOWED,     // logged in, but not allowed (quiz not open yet, someone else's attempt)
         NOT_FOUND,       // no such quiz or attempt
         CONFLICT,        // clashes with what already happened (already attempted, closed, time up)
+        TOO_MANY,        // S9: too many wrong teacher passwords in a short time
         DATABASE         // the database could not be reached or failed
     }
 

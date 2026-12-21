@@ -572,3 +572,18 @@
 - **Why:** the sprint-end checklist.
 - **Notes:** some school Wi-Fi networks stop devices from talking to each other ("client isolation"): then neither the broadcast nor the test itself works there; a phone hotspot or the teacher's own router is needed (same as v1).
 - **Learned:** I finished the sprint where students can find the class without typing an IP: from a list on laptops or with a QR code on phones. I also wrote down what to do when a firewall or the Wi-Fi blocks it.
+
+## S9-01 · Teacher API: login cookie, results + CSV, tests, class list, reset (21 Dec)
+- **Did:**
+  - New `service/TeacherSessions`: `login(password, device)` checks the S7 teacher password (`TeacherAccount`) and gives a random token, valid 8 h; `check(token)`; `logout`. **5 wrong passwords from one device within 5 minutes lock that device for 5 minutes** (new `QuizException.Kind.TOO_MANY` → HTTP 429); counted per IP, so a student can't lock the teacher out. No password set yet → "set it in the app" (409).
+  - New `service/TeacherService` (the rules): tests with counts; create (same checks as S7 import); edit title/topic/window/duration (always allowed, checked); **replace questions only before anyone started** (409 otherwise, because existing results would no longer match); delete (cascade); results per test; CSV export; reset an attempt (delete the row → the student may start again); class list: list, import CSV, add one (S7 rules, duplicate → 409), remove (with their attempts, one transaction).
+  - DAOs: `QuizDAO.findSummaries()` (one query with sub-selects for questions / started / submitted), `update`, `delete`, `replaceQuestions` (transaction), `countAttempts`; `AttemptDAO.findResults()` (JOIN students), `delete`; `StudentDAO.findAll`, `insert`, `delete` (attempts first, then the student, one transaction). Models `QuizSummary`, `ResultRow`.
+  - New `api/TeacherApi`, `/api/teacher/*`: `login`, `logout`, `me`, `quizzes` (GET/POST), `quizzes/{id}` (PUT/DELETE), `quizzes/{id}/questions` (PUT), `quizzes/{id}/results` and `results.csv`, `attempts/{id}` (DELETE), `students` (GET/POST), `students/import`, `students/{id}` (DELETE). A `before` handler checks the cookie on every request, and the `X-QuizApp: 1` header on every change.
+  - Tests: `TeacherSessionsTest` (4), `TeacherServiceTest` (8, on H2 with real DAOs), `TeacherApiTest` (3, real HTTP). 127 pass.
+- **Why:** FR-37 … FR-40: the teacher manages everything without SQL, also with the built-in H2 database.
+- **Notes:**
+  - **Cookie vs token header:** the student page keeps its token in JavaScript (localStorage). The teacher's token is an **HttpOnly cookie**: the browser sends it by itself and JavaScript can't read it, so even an injected script couldn't steal the teacher's login.
+  - **CSRF (cross-site request forgery):** a cookie is sent automatically, so another website could try to make the teacher's browser send `DELETE /api/teacher/quizzes/3`. Two locks: `SameSite=Strict` (the browser doesn't send the cookie from other sites) and the custom `X-QuizApp` header (other sites can't add it).
+  - **CSV injection:** a name like `=HYPERLINK(...)` would run as a formula in Excel; cells starting with `= + - @` get a leading `'`. The file starts with a BOM so Excel reads ü and é correctly.
+  - **Limit:** plain HTTP: on the classroom network the password could be read by someone sniffing the Wi-Fi. HTTPS would need a certificate; use the dashboard on the host computer (`localhost`) when in doubt.
+- **Learned:** The server now has teacher-only pages behind a password. After logging in, the browser keeps a secret cookie that scripts can't read, and with it the teacher can see results, change tests and manage the class list.

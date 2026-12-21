@@ -45,6 +45,7 @@ final class ApiErrors {
             case NOT_ALLOWED:   return HttpStatus.FORBIDDEN.getCode();            // 403
             case NOT_FOUND:     return HttpStatus.NOT_FOUND.getCode();            // 404
             case CONFLICT:      return HttpStatus.CONFLICT.getCode();             // 409
+            case TOO_MANY:      return HttpStatus.TOO_MANY_REQUESTS.getCode();    // 429
             case DATABASE:      return HttpStatus.SERVICE_UNAVAILABLE.getCode();  // 503
             default:            return HttpStatus.BAD_REQUEST.getCode();          // 400
         }
