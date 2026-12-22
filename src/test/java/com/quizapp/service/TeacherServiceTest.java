@@ -4,6 +4,7 @@ import com.quizapp.dao.FocusEventDAO;
 import com.quizapp.model.FocusEvent;
 import com.quizapp.model.FocusSummary;
 import com.quizapp.model.LiveRow;
+import com.quizapp.model.QuestionDifficulty;
 import com.quizapp.model.QuizSession;
 import com.quizapp.model.QuizSummary;
 import com.quizapp.model.ResultRow;
@@ -124,6 +125,41 @@ class TeacherServiceTest {
 
         teacher.resetAttempt(ali);   // ON DELETE CASCADE: the attempt's flags go with it
         assertEquals(FocusSummary.NONE, dao.summary(ali));
+    }
+
+    // S12: question difficulty counted by the real SQL (GROUP BY) on H2. Q1 = A, Q2 = B, Q3 = C. Five students:
+    //   Q1: 5 of 5 right (100% Easy) · Q2: 3 of 5 (60% Medium) · Q3: 1 of 4, one skipped it (25% Hard)
+    @Test
+    void questionDifficultyFromStoredAnswers() throws QuizException {
+        teacher.replaceQuestions(quizId, QUESTIONS + "Q3,a,b,c,d,C\n");
+        teacher.importClassList("student_id,name\nS103,Omar\nS104,Lina\nS105,Zara\n");
+        String[][] answers = {   // Q1, Q2, Q3 (original letters; null = not answered)
+            {"A", "B", "C"}, {"A", "B", "A"}, {"A", "B", "B"}, {"A", "D", "D"}, {"A", "C", null}};
+        String[] ids = {"S101", "S102", "S103", "S104", "S105"};
+        QuizService service = new QuizService();
+        for (int i = 0; i < ids.length; i++) {
+            QuizSession session = service.startQuiz(service.login(ids[i]), quizId);
+            Map<Integer, Character> onScreen = new java.util.HashMap<>();
+            for (var q : session.getQuestions()) {
+                String letter = answers[i][Integer.parseInt(q.getQuestionText().substring(1)) - 1];
+                if (letter != null) {
+                    onScreen.put(q.getQuestionId(), q.screenLetter(letter.charAt(0)));
+                }
+            }
+            service.submit(session, onScreen);
+        }
+
+        List<QuestionDifficulty> rows = teacher.difficulty(quizId);
+        assertEquals(List.of("Q3", "Q2", "Q1"), rows.stream().map(QuestionDifficulty::text).toList());
+        assertEquals(List.of(4, 5, 5), rows.stream().map(QuestionDifficulty::answered).toList());
+        assertEquals(List.of(1, 3, 5), rows.stream().map(QuestionDifficulty::correct).toList());
+        assertEquals(List.of(25, 60, 100), rows.stream().map(QuestionDifficulty::percent).toList());
+        assertEquals(List.of("Hard", "Medium", "Easy"), rows.stream().map(QuestionDifficulty::label).toList());
+
+        String[] csv = teacher.difficultyCsv(quizId).split("\r\n");
+        assertEquals("question_number,question,answered,correct,percent_correct,difficulty", csv[0]);
+        assertEquals("3,Q3,4,1,25,Hard", csv[1]);
+        assertThrows(QuizException.class, () -> teacher.difficulty(999));
     }
 
     @Test

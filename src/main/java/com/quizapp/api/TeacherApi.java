@@ -145,6 +145,13 @@ final class TeacherApi {
             ctx.header("Content-Disposition", "attachment; filename=\"results-test-" + id(ctx) + ".csv\"");
             ctx.contentType("text/csv; charset=utf-8").result("\uFEFF" + csv);   // BOM: Excel then reads UTF-8
         });
+        // S12: question difficulty (hardest first) and the same as a second CSV file
+        config.routes.get("/api/teacher/quizzes/{id}/difficulty", ctx -> ctx.json(service.difficulty(id(ctx))));
+        config.routes.get("/api/teacher/quizzes/{id}/difficulty.csv", ctx -> {
+            String csv = service.difficultyCsv(id(ctx));
+            ctx.header("Content-Disposition", "attachment; filename=\"difficulty-test-" + id(ctx) + ".csv\"");
+            ctx.contentType("text/csv; charset=utf-8").result("\uFEFF" + csv);
+        });
         config.routes.delete("/api/teacher/attempts/{id}", ctx -> {
             service.resetAttempt(id(ctx));
             ctx.json(Map.of("reset", true));

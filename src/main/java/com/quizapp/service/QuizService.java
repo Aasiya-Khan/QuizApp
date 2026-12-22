@@ -6,6 +6,7 @@ import com.quizapp.dao.QuizDAO;
 import com.quizapp.dao.StudentDAO;
 import com.quizapp.dao.TimeDAO;
 import com.quizapp.model.Attempt;
+import com.quizapp.model.GivenAnswer;
 import com.quizapp.model.Question;
 import com.quizapp.model.Quiz;
 import com.quizapp.model.QuizResult;
@@ -214,7 +215,11 @@ public class QuizService {
                         + ". Your answers were not accepted.");
             }
             QuizResult result = buildResult(session, answers, now);
-            if (!attemptDAO.submit(session.getAttemptId(), result.getScore(), result.getTotal())) {
+            // S12: each answer is stored with the score (original letters), for the teacher's question difficulty
+            List<Question> questions = QuizRules.originals(session.getQuestions());
+            List<GivenAnswer> given = QuizRules.givenAnswers(questions,
+                    QuizRules.toOriginalAnswers(session.getQuestions(), answers));
+            if (!attemptDAO.submit(session.getAttemptId(), result.getScore(), result.getTotal(), given)) {
                 throw new QuizException(QuizException.Kind.CONFLICT, "This quiz was already submitted.");
             }
             return result;

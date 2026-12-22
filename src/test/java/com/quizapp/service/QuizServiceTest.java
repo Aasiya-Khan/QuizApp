@@ -6,6 +6,7 @@ import com.quizapp.dao.QuizDAO;
 import com.quizapp.dao.StudentDAO;
 import com.quizapp.dao.TimeDAO;
 import com.quizapp.model.Attempt;
+import com.quizapp.model.GivenAnswer;
 import com.quizapp.model.Question;
 import com.quizapp.model.Quiz;
 import com.quizapp.model.QuizResult;
@@ -287,7 +288,7 @@ class QuizServiceTest {
         }
 
         @Override
-        public boolean submit(int attemptId, int score, int total) {
+        public boolean submit(int attemptId, int score, int total, List<GivenAnswer> given) {
             if (saved == null || saved.isSubmitted()) {
                 return false;                        // like "WHERE submitted_at IS NULL" matching 0 rows
             }

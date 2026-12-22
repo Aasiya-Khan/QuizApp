@@ -331,10 +331,15 @@ async function loadResults() {
     body.replaceChildren();
     $('results-summary').textContent = 'No tests yet: create one in the Tests tab.';
     $('export-csv').hidden = true;
+    $('export-difficulty').hidden = true;
+    $('difficulty-table').tBodies[0].replaceChildren();
     return;
   }
   $('export-csv').hidden = false;
   $('export-csv').href = '/api/teacher/quizzes/' + id + '/results.csv';
+  $('export-difficulty').hidden = false;
+  $('export-difficulty').href = '/api/teacher/quizzes/' + id + '/difficulty.csv';
+  await loadDifficulty(id);
   const rows = await api('GET', '/api/teacher/quizzes/' + id + '/results');
   body.replaceChildren();
   let submitted = 0, total = 0;
@@ -363,17 +368,35 @@ async function loadResults() {
         + (submitted ? ' · class average ' + Math.round(100 * total / submitted) + '%' : '');
 }
 
+// S12: question difficulty for the chosen test, hardest first (the server sorts and labels).
+async function loadDifficulty(id) {
+  const rows = await api('GET', '/api/teacher/quizzes/' + id + '/difficulty');
+  const body = $('difficulty-table').tBodies[0];
+  body.replaceChildren();
+  for (const d of rows) {
+    const tr = document.createElement('tr');
+    if (d.label === 'Hard') tr.className = 'hard';
+    const level = { Hard: 'level-hard', Medium: 'level-medium', Easy: 'level-easy' }[d.label] || 'status-muted';
+    tr.append(td('Q' + d.number, 'num'), td(d.text), td(d.answered, 'num'), td(d.correct, 'num'),
+      td(d.percent === null ? '–' : d.percent + '%', 'num'), td(d.label === 'Hard' ? '⚠ Hard' : d.label, level));
+    body.append(tr);
+  }
+}
+
 // S12: the badge is a button; it opens (or closes) a row underneath with each time away.
+// openFlags remembers which lists are open, so the 10-second refresh of this tab doesn't close them.
+const openFlags = new Set();
 function resultFlagCell(r, tr) {
   const c = td('');
   if (!r.flags) return c;
   const button = document.createElement('button');
   button.className = 'flag';
   button.textContent = flagText(r.flags, r.awaySeconds);
-  button.setAttribute('aria-expanded', 'false');
   let details = null;
-  button.addEventListener('click', () => {
-    if (details) { details.remove(); details = null; button.setAttribute('aria-expanded', 'false'); return; }
+  function setOpen(open) {
+    button.setAttribute('aria-expanded', String(open));
+    if (!open) { if (details) details.remove(); details = null; openFlags.delete(r.attemptId); return; }
+    openFlags.add(r.attemptId);
     details = document.createElement('tr');
     details.className = 'flag-details';
     const cell = td('');
@@ -388,9 +411,11 @@ function resultFlagCell(r, tr) {
     cell.append(list);
     details.append(cell);
     tr.after(details);
-    button.setAttribute('aria-expanded', 'true');
-  });
+  }
+  button.addEventListener('click', () => setOpen(!details));
   c.append(button);
+  if (openFlags.has(r.attemptId)) queueMicrotask(() => setOpen(true));   // after tr is in the table
+  else button.setAttribute('aria-expanded', 'false');
   return c;
 }
 

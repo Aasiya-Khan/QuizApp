@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.ArrayList;
 import com.quizapp.model.ResultRow;
 import com.quizapp.model.Attempt;
+import com.quizapp.model.GivenAnswer;
 import com.quizapp.util.DBConnection;
 
 import java.sql.Connection;
@@ -62,14 +63,40 @@ public class AttemptDAO {
     // Saves the final score. "submitted_at IS NULL" makes sure a test can only be submitted once.
     // Returns true if the score was saved, false if it was already submitted.
     public boolean submit(int attemptId, int score, int total) throws SQLException {
-        String sql = "UPDATE attempts SET score = ?, total = ?, submitted_at = NOW() "
+        return submit(attemptId, score, total, List.of());
+    }
+
+    // S12: the score AND each answer (answers table), in ONE transaction: either both are saved or neither,
+    // so the question difficulty always matches the scores. Already submitted -> nothing changes, false.
+    public boolean submit(int attemptId, int score, int total, List<GivenAnswer> answers) throws SQLException {
+        String update = "UPDATE attempts SET score = ?, total = ?, submitted_at = NOW() "
                 + "WHERE attempt_id = ? AND submitted_at IS NULL";
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, score);
-            ps.setInt(2, total);
-            ps.setInt(3, attemptId);
-            return ps.executeUpdate() == 1;
+        String insert = "INSERT INTO answers (attempt_id, question_id, chosen_option, is_correct) VALUES (?, ?, ?, ?)";
+        try (Connection conn = DBConnection.getConnection()) {
+            conn.setAutoCommit(false);
+            try (PreparedStatement ps = conn.prepareStatement(update);
+                 PreparedStatement rows = conn.prepareStatement(insert)) {
+                ps.setInt(1, score);
+                ps.setInt(2, total);
+                ps.setInt(3, attemptId);
+                if (ps.executeUpdate() != 1) {
+                    conn.rollback();
+                    return false;
+                }
+                for (GivenAnswer a : answers) {
+                    rows.setInt(1, attemptId);
+                    rows.setInt(2, a.questionId());
+                    rows.setString(3, String.valueOf(a.chosen()));
+                    rows.setBoolean(4, a.correct());
+                    rows.addBatch();             // collected, then sent to the database together
+                }
+                rows.executeBatch();
+                conn.commit();
+                return true;
+            } catch (SQLException e) {
+                conn.rollback();
+                throw e;
+            }
         }
     }
 

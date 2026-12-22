@@ -1,5 +1,6 @@
 package com.quizapp.service;
 
+import com.quizapp.dao.AnswerDAO;
 import com.quizapp.dao.AttemptDAO;
 import com.quizapp.dao.FocusEventDAO;
 import com.quizapp.dao.QuizDAO;
@@ -9,6 +10,7 @@ import com.quizapp.model.FocusEvent;
 import com.quizapp.model.FocusSummary;
 import com.quizapp.model.LiveRow;
 import com.quizapp.model.Question;
+import com.quizapp.model.QuestionDifficulty;
 import com.quizapp.model.Quiz;
 import com.quizapp.model.QuizSummary;
 import com.quizapp.model.ResultRow;
@@ -34,6 +36,7 @@ public class TeacherService {
     private final AttemptDAO attemptDAO;
     private final StudentDAO studentDAO;
     private final FocusEventDAO focusEventDAO;   // S12
+    private final AnswerDAO answerDAO;           // S12
     private final TimeDAO timeDAO = new TimeDAO();
     private final ImportService imports;
 
@@ -42,10 +45,12 @@ public class TeacherService {
     }
 
     public TeacherService(QuizDAO quizDAO, AttemptDAO attemptDAO, StudentDAO studentDAO) {
-        this(quizDAO, attemptDAO, studentDAO, new FocusEventDAO());
+        this(quizDAO, attemptDAO, studentDAO, new FocusEventDAO(), new AnswerDAO());
     }
 
-    public TeacherService(QuizDAO quizDAO, AttemptDAO attemptDAO, StudentDAO studentDAO, FocusEventDAO focusEventDAO) {
+    public TeacherService(QuizDAO quizDAO, AttemptDAO attemptDAO, StudentDAO studentDAO, FocusEventDAO focusEventDAO,
+                          AnswerDAO answerDAO) {
+        this.answerDAO = answerDAO;
         this.quizDAO = quizDAO;
         this.attemptDAO = attemptDAO;
         this.studentDAO = studentDAO;
@@ -177,6 +182,35 @@ public class TeacherService {
                 .append(" (").append(e.secondsAway()).append(" s)");
         }
         return text.toString();
+    }
+
+    // ---- S12: question difficulty ----
+
+    // Each question of the test with answered / correct / % correct and Easy, Medium or Hard; hardest first.
+    // The database counts (AnswerDAO, GROUP BY); the rules (labels, order) are in DifficultyRules.
+    public List<QuestionDifficulty> difficulty(int quizId) throws QuizException {
+        try {
+            if (quizDAO.findById(quizId) == null) {
+                throw notFound();
+            }
+            return DifficultyRules.rank(answerDAO.statsByQuestion(quizId));
+        } catch (SQLException e) {
+            throw db(e);
+        }
+    }
+
+    // The difficulty table as a second CSV file (same order as on the page: hardest first).
+    public String difficultyCsv(int quizId) throws QuizException {
+        StringBuilder csv = new StringBuilder("question_number,question,answered,correct,percent_correct,difficulty\r\n");
+        for (QuestionDifficulty d : difficulty(quizId)) {
+            csv.append(d.number()).append(',')
+               .append(cell(d.text())).append(',')
+               .append(d.answered()).append(',')
+               .append(d.correct()).append(',')
+               .append(d.percent() == null ? "" : d.percent()).append(',')
+               .append(d.label()).append("\r\n");
+        }
+        return csv.toString();
     }
 
     // Lets a student take the test again (e.g. the laptop died and the time ran out): the attempt is deleted.

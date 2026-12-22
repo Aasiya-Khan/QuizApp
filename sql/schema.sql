@@ -3,6 +3,7 @@ CREATE DATABASE IF NOT EXISTS quizapp_v3;
 USE quizapp_v3;
 
 -- Remove old tables (children first, parents last)
+DROP TABLE IF EXISTS answers;
 DROP TABLE IF EXISTS focus_events;
 DROP TABLE IF EXISTS attempts;
 DROP TABLE IF EXISTS questions;
@@ -61,4 +62,16 @@ CREATE TABLE focus_events (
     back_at      DATETIME NOT NULL,
     seconds_away INT NOT NULL,
     FOREIGN KEY (attempt_id) REFERENCES attempts(attempt_id) ON DELETE CASCADE
+);
+
+-- S12 (v3): each answer of a SUBMITTED attempt, in the ORIGINAL letters (not the shuffled screen letters),
+-- saved together with the score. Unanswered questions have no row. Used for "question difficulty".
+CREATE TABLE answers (
+    attempt_id    INT NOT NULL,
+    question_id   INT NOT NULL,
+    chosen_option CHAR(1) NOT NULL CHECK (chosen_option IN ('A','B','C','D')),
+    is_correct    BOOLEAN NOT NULL,
+    PRIMARY KEY (attempt_id, question_id),
+    FOREIGN KEY (attempt_id)  REFERENCES attempts(attempt_id)   ON DELETE CASCADE,
+    FOREIGN KEY (question_id) REFERENCES questions(question_id) ON DELETE CASCADE
 );

@@ -9,6 +9,7 @@ import com.quizapp.dao.TimeDAO;
 import com.quizapp.model.Attempt;
 import com.quizapp.model.FocusEvent;
 import com.quizapp.model.FocusSummary;
+import com.quizapp.model.GivenAnswer;
 import com.quizapp.model.Question;
 import com.quizapp.model.Quiz;
 import com.quizapp.model.Student;
@@ -96,13 +97,16 @@ public class FakeSchool {
             return id;
         }
 
+        public final Map<Integer, List<GivenAnswer>> answers = new HashMap<>();   // S12: the answers "table"
+
         @Override
-        public boolean submit(int attemptId, int score, int total) {
+        public boolean submit(int attemptId, int score, int total, List<GivenAnswer> given) {
             for (Map.Entry<String, Attempt> e : rows.entrySet()) {
                 Attempt a = e.getValue();
                 if (a.getAttemptId() == attemptId && !a.isSubmitted()) {
                     e.setValue(new Attempt(attemptId, a.getQuizId(), a.getStudentId(), score, total,
                             a.getStartedAt(), serverNow));
+                    answers.put(attemptId, List.copyOf(given));
                     return true;
                 }
             }

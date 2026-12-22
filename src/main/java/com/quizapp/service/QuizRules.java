@@ -1,6 +1,7 @@
 package com.quizapp.service;
 
 import com.quizapp.model.AnswerReview;
+import com.quizapp.model.GivenAnswer;
 import com.quizapp.model.Question;
 import com.quizapp.model.Quiz;
 import com.quizapp.model.QuizStatus;
@@ -81,6 +82,19 @@ public final class QuizRules {
             }
         }
         return score;
+    }
+
+    // S12: the answers to store, one per ANSWERED question: original letter + right or wrong.
+    public static List<GivenAnswer> givenAnswers(List<Question> questions, Map<Integer, Character> originalAnswers) {
+        List<GivenAnswer> given = new ArrayList<>();
+        for (Question q : questions) {
+            Character chosen = originalAnswers.get(q.getQuestionId());
+            if (chosen != null) {
+                char letter = Character.toUpperCase(chosen);
+                given.add(new GivenAnswer(q.getQuestionId(), letter, letter == q.getCorrectOption()));
+            }
+        }
+        return given;
     }
 
     // ---- shuffling (S4-02) ----

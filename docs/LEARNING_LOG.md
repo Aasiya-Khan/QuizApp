@@ -703,3 +703,21 @@
   - A reset attempt starts again with 0 flags: the Live page clears the badge when a `started` event brings a new attempt id.
   - The badge text uses `textContent`, like the rest of the page (no HTML from data).
 - **Learned:** the flags are stored once, and the Live page, the results table and the CSV all read the same rows. Live gets a push event so it doesn't have to ask again.
+
+## S12-04 · Question difficulty (22 Dec)
+- **Did:**
+  - **Table `answers`:** attempt_id, question_id, chosen_option, is_correct; primary key (attempt_id, question_id); `ON DELETE CASCADE`. Added to `schema.sql`, `H2Schema` and the migration (run on `quizapp_v3`).
+  - **Saving:** `AttemptDAO.submit(…, List<GivenAnswer>)` saves the score and every answer in ONE transaction (`addBatch`/`executeBatch`). `QuizRules.givenAnswers` turns the screen letters back into original letters plus right or wrong.
+  - **Counting:** `AnswerDAO.statsByQuestion` does it in SQL: `LEFT JOIN` + `GROUP BY` + `COUNT` + `SUM(CASE …)`.
+  - **Rules:** `DifficultyRules` gives % correct (rounded down) and the label: Easy ≥ 80, Medium 50–79, Hard < 50, sorted hardest first.
+  - **Endpoints:** `TeacherService.difficulty` / `difficultyCsv` behind `GET /api/teacher/quizzes/{id}/difficulty` and `/difficulty.csv` (a second file).
+  - **Dashboard:** a "Question difficulty" table in the Results tab, with Hard rows highlighted ("⚠ Hard": colour plus word). Open ⚠ lists now stay open through the 10-second refresh.
+  - **`sql/results.sql`:** two new queries for MySQL.
+  - **Tests:** `DifficultyTest` (3) and an H2 test with 5 students × 3 questions.
+- **Why:** before v3 only the score was stored, not WHICH answers were given, so per-question statistics were impossible. Now each answer is stored, the database counts and the Service decides the labels.
+- **Notes:**
+  - The answers are stored in ORIGINAL letters because every student sees the options in a different order.
+  - Unanswered questions get no row, so % correct is out of the students who answered that question.
+  - Only attempts submitted from v3 on have answers.
+  - `LEFT JOIN` keeps questions nobody answered yet: COUNT gives 0, the page shows "No answers yet", and they go last.
+- **Learned:** GROUP BY makes one group per question, and COUNT/SUM count inside each group. The database does the counting, Java decides Easy/Medium/Hard.
