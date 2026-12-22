@@ -2,6 +2,8 @@ package com.quizapp.api;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.quizapp.model.FocusEvent;
+import com.quizapp.model.FocusSummary;
 import com.quizapp.model.LiveRow;
 import com.quizapp.model.QuizSummary;
 import com.quizapp.model.ResultRow;
@@ -48,11 +50,20 @@ final class TeacherApi {
                     s.quiz().getDurationMinutes(), s.questions(), s.started(), s.submitted());
         }
     }
+    // S12: flags = how many times the student left the test ("suspected cheating"), awaySeconds = in total,
+    // timesAway = each one (shown when the teacher clicks the badge).
     record ResultDto(int attemptId, String studentId, String name, Integer score, Integer total,
-                     String startedAt, String submittedAt) {
-        static ResultDto from(ResultRow r) {
+                     String startedAt, String submittedAt, int flags, int awaySeconds, List<FocusDto> timesAway) {
+        static ResultDto from(ResultRow r, List<FocusEvent> flags) {
+            FocusSummary summary = FocusSummary.of(flags);
             return new ResultDto(r.attemptId(), r.studentId(), r.name(), r.score(), r.total(),
-                    Dtos.time(r.startedAt()), Dtos.time(r.submittedAt()));
+                    Dtos.time(r.startedAt()), Dtos.time(r.submittedAt()), summary.count(), summary.totalSeconds(),
+                    flags.stream().map(FocusDto::from).toList());
+        }
+    }
+    record FocusDto(String leftAt, String backAt, int secondsAway) {
+        static FocusDto from(FocusEvent e) {
+            return new FocusDto(Dtos.time(e.leftAt()), Dtos.time(e.backAt()), e.secondsAway());
         }
     }
     record StudentDto(String studentId, String name) {
@@ -63,10 +74,10 @@ final class TeacherApi {
 
     // S11 Live page: the snapshot and one row of it.
     record LiveRowDto(String studentId, String name, String status, Integer attemptId, String deadline,
-                      Integer answered, Integer score, Integer total) {
+                      Integer answered, Integer score, Integer total, int flags, int awaySeconds) {
         static LiveRowDto from(LiveRow r) {
             return new LiveRowDto(r.studentId(), r.name(), r.status(), r.attemptId(), Dtos.time(r.deadline()),
-                    r.answered(), r.score(), r.total());
+                    r.answered(), r.score(), r.total(), r.flags(), r.awaySeconds());
         }
     }
     record LiveDto(int quizId, String title, String serverNow, List<LiveRowDto> rows) { }
@@ -124,8 +135,11 @@ final class TeacherApi {
         });
 
         // results
-        config.routes.get("/api/teacher/quizzes/{id}/results", ctx ->
-                ctx.json(service.results(id(ctx)).stream().map(ResultDto::from).toList()));
+        config.routes.get("/api/teacher/quizzes/{id}/results", ctx -> {
+            List<ResultRow> rows = service.results(id(ctx));
+            Map<Integer, List<FocusEvent>> flags = service.focusEvents(id(ctx));
+            ctx.json(rows.stream().map(r -> ResultDto.from(r, flags.getOrDefault(r.attemptId(), List.of()))).toList());
+        });
         config.routes.get("/api/teacher/quizzes/{id}/results.csv", ctx -> {
             String csv = service.resultsCsv(id(ctx));
             ctx.header("Content-Disposition", "attachment; filename=\"results-test-" + id(ctx) + ".csv\"");

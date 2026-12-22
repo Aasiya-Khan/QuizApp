@@ -1,9 +1,12 @@
 package com.quizapp.service;
 
 import com.quizapp.dao.AttemptDAO;
+import com.quizapp.dao.FocusEventDAO;
 import com.quizapp.dao.QuizDAO;
 import com.quizapp.dao.StudentDAO;
 import com.quizapp.dao.TimeDAO;
+import com.quizapp.model.FocusEvent;
+import com.quizapp.model.FocusSummary;
 import com.quizapp.model.LiveRow;
 import com.quizapp.model.Question;
 import com.quizapp.model.Quiz;
@@ -25,10 +28,12 @@ import java.util.List;
 public class TeacherService {
 
     private static final DateTimeFormatter CSV_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm:ss");
 
     private final QuizDAO quizDAO;
     private final AttemptDAO attemptDAO;
     private final StudentDAO studentDAO;
+    private final FocusEventDAO focusEventDAO;   // S12
     private final TimeDAO timeDAO = new TimeDAO();
     private final ImportService imports;
 
@@ -37,9 +42,14 @@ public class TeacherService {
     }
 
     public TeacherService(QuizDAO quizDAO, AttemptDAO attemptDAO, StudentDAO studentDAO) {
+        this(quizDAO, attemptDAO, studentDAO, new FocusEventDAO());
+    }
+
+    public TeacherService(QuizDAO quizDAO, AttemptDAO attemptDAO, StudentDAO studentDAO, FocusEventDAO focusEventDAO) {
         this.quizDAO = quizDAO;
         this.attemptDAO = attemptDAO;
         this.studentDAO = studentDAO;
+        this.focusEventDAO = focusEventDAO;
         this.imports = new ImportService(studentDAO, quizDAO);
     }
 
@@ -117,10 +127,30 @@ public class TeacherService {
         }
     }
 
+    // S12: every "left the test" flag of this test, grouped by attempt (attempt_id -> its flags, oldest first).
+    // An attempt without flags is simply not in the map.
+    public Map<Integer, List<FocusEvent>> focusEvents(int quizId) throws QuizException {
+        try {
+            Map<Integer, List<FocusEvent>> byAttempt = new HashMap<>();
+            for (FocusEvent e : focusEventDAO.findByQuiz(quizId)) {
+                byAttempt.computeIfAbsent(e.attemptId(), id -> new ArrayList<>()).add(e);
+            }
+            return byAttempt;
+        } catch (SQLException e) {
+            throw db(e);
+        }
+    }
+
     // The results as CSV for Excel / Google Sheets.
+    // S12: plus the "suspected cheating" flags: how many, total seconds away, and each time (left-back, seconds).
     public String resultsCsv(int quizId) throws QuizException {
-        StringBuilder csv = new StringBuilder("student_id,name,score,total,percent,started_at,submitted_at\r\n");
-        for (ResultRow r : results(quizId)) {
+        StringBuilder csv = new StringBuilder("student_id,name,score,total,percent,started_at,submitted_at,"
+                + "suspected_cheating_flags,seconds_away,times_away\r\n");
+        List<ResultRow> rows = results(quizId);
+        Map<Integer, List<FocusEvent>> flags = focusEvents(quizId);
+        for (ResultRow r : rows) {
+            List<FocusEvent> own = flags.getOrDefault(r.attemptId(), List.of());
+            FocusSummary summary = FocusSummary.of(own);
             csv.append(cell(r.studentId())).append(',')
                .append(cell(r.name())).append(',')
                .append(r.score() == null ? "" : r.score()).append(',')
@@ -128,9 +158,25 @@ public class TeacherService {
                .append(r.score() == null || r.total() == null || r.total() == 0 ? ""
                        : String.valueOf(Math.round(100.0 * r.score() / r.total()))).append(',')
                .append(r.startedAt() == null ? "" : r.startedAt().format(CSV_TIME)).append(',')
-               .append(r.submittedAt() == null ? "" : r.submittedAt().format(CSV_TIME)).append("\r\n");
+               .append(r.submittedAt() == null ? "" : r.submittedAt().format(CSV_TIME)).append(',')
+               .append(summary.count()).append(',')
+               .append(summary.totalSeconds()).append(',')
+               .append(cell(timesAway(own))).append("\r\n");
         }
         return csv.toString();
+    }
+
+    // "10:12:05-10:12:40 (35 s); 10:20:00-10:20:09 (9 s)"
+    static String timesAway(List<FocusEvent> events) {
+        StringBuilder text = new StringBuilder();
+        for (FocusEvent e : events) {
+            if (text.length() > 0) {
+                text.append("; ");
+            }
+            text.append(e.leftAt().format(CLOCK)).append('-').append(e.backAt().format(CLOCK))
+                .append(" (").append(e.secondsAway()).append(" s)");
+        }
+        return text.toString();
     }
 
     // Lets a student take the test again (e.g. the laptop died and the time ran out): the attempt is deleted.
@@ -160,9 +206,13 @@ public class TeacherService {
             for (ResultRow r : attemptDAO.findResults(quizId)) {
                 attempts.put(r.studentId(), r);
             }
+            Map<Integer, List<FocusEvent>> flags = focusEvents(quizId);
             List<LiveRow> rows = new ArrayList<>();
             for (Student s : studentDAO.findAll()) {
-                rows.add(liveRow(quiz, s, attempts.get(s.getStudentId()), monitor.presence(s.getStudentId(), quizId), now));
+                ResultRow attempt = attempts.get(s.getStudentId());
+                FocusSummary summary = attempt == null ? FocusSummary.NONE
+                        : FocusSummary.of(flags.getOrDefault(attempt.attemptId(), List.of()));
+                rows.add(liveRow(quiz, s, attempt, monitor.presence(s.getStudentId(), quizId), now, summary));
             }
             return new LiveSnapshot(quiz, now, rows);
         } catch (SQLException e) {
@@ -173,10 +223,11 @@ public class TeacherService {
     public record LiveSnapshot(Quiz quiz, LocalDateTime serverNow, List<LiveRow> rows) { }
 
     // The status rules, in order: submitted -> time up -> disconnected -> writing -> logged in -> not started.
-    static LiveRow liveRow(Quiz quiz, Student s, ResultRow attempt, LiveMonitor.Presence presence, LocalDateTime now) {
+    static LiveRow liveRow(Quiz quiz, Student s, ResultRow attempt, LiveMonitor.Presence presence, LocalDateTime now,
+                           FocusSummary flags) {
         if (attempt == null) {
             return new LiveRow(s.getStudentId(), s.getName(), presence.loggedIn() ? "LOGGED_IN" : "NOT_STARTED",
-                    null, null, null, null, null);
+                    null, null, null, null, null, 0, 0);
         }
         LocalDateTime deadline = QuizRules.deadline(quiz, attempt.startedAt());
         String status;
@@ -190,7 +241,8 @@ public class TeacherService {
             status = "WRITING";
         }
         return new LiveRow(s.getStudentId(), s.getName(), status, attempt.attemptId(), deadline,
-                attempt.isSubmitted() ? null : presence.answered(), attempt.score(), attempt.total());
+                attempt.isSubmitted() ? null : presence.answered(), attempt.score(), attempt.total(),
+                flags.count(), flags.totalSeconds());
     }
 
     // ---- class list ----

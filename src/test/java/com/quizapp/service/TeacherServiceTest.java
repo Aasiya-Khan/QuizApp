@@ -1,5 +1,9 @@
 package com.quizapp.service;
 
+import com.quizapp.dao.FocusEventDAO;
+import com.quizapp.model.FocusEvent;
+import com.quizapp.model.FocusSummary;
+import com.quizapp.model.LiveRow;
 import com.quizapp.model.QuizSession;
 import com.quizapp.model.QuizSummary;
 import com.quizapp.model.ResultRow;
@@ -88,10 +92,38 @@ class TeacherServiceTest {
 
         String csv = teacher.resultsCsv(quizId);
         String[] lines = csv.split("\r\n");
-        assertEquals("student_id,name,score,total,percent,started_at,submitted_at", lines[0]);
+        assertEquals("student_id,name,score,total,percent,started_at,submitted_at,"
+                + "suspected_cheating_flags,seconds_away,times_away", lines[0]);
         assertTrue(lines[1].startsWith("S101,Ali,2,2,100,"), lines[1]);
         assertTrue(lines[2].startsWith("S102,Sara,,,,"), lines[2]);
         assertThrows(QuizException.class, () -> teacher.results(999));
+    }
+
+    // S12: flags stored in H2 with the real FocusEventDAO, then shown in results, CSV and the Live snapshot.
+    @Test
+    void suspectedCheatingFlagsInResultsCsvAndLive() throws Exception {
+        aliWritesTheTest();
+        int ali = teacher.results(quizId).get(0).attemptId();
+        LocalDateTime t = LocalDateTime.of(2026, 12, 22, 10, 12, 5);
+        FocusEventDAO dao = new FocusEventDAO();
+        dao.insert(new FocusEvent(ali, t, t.plusSeconds(35), 35));
+        dao.insert(new FocusEvent(ali, t.plusMinutes(8), t.plusMinutes(8).plusSeconds(9), 9));
+        assertEquals(new FocusSummary(2, 44), dao.summary(ali));
+
+        List<FocusEvent> own = teacher.focusEvents(quizId).get(ali);
+        assertEquals(2, own.size());
+        assertEquals(35, own.get(0).secondsAway());   // oldest first
+
+        String line = teacher.resultsCsv(quizId).split("\r\n")[1];
+        assertTrue(line.endsWith(",2,44,10:12:05-10:12:40 (35 s); 10:20:05-10:20:14 (9 s)"), line);
+
+        LiveRow row = teacher.live(quizId, new LiveMonitor()).rows().stream()
+                .filter(r -> r.studentId().equals("S101")).findFirst().orElseThrow();
+        assertEquals(2, row.flags());
+        assertEquals(44, row.awaySeconds());
+
+        teacher.resetAttempt(ali);   // ON DELETE CASCADE: the attempt's flags go with it
+        assertEquals(FocusSummary.NONE, dao.summary(ali));
     }
 
     @Test

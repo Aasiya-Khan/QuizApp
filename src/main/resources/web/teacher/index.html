@@ -42,8 +42,9 @@
           <span id="live-connection" class="connection" role="status"></span>
         </div>
         <p id="live-counters" class="counters"></p>
+        <p class="muted">⚠ = the student left the test for more than 2 seconds. Suspected, not proven: a flag is evidence for you to look at, not proof.</p>
         <div class="table-wrap"><table id="live-table">
-          <thead><tr><th>Student ID</th><th>Name</th><th>Status</th><th>Time left</th><th>Answered</th><th>Score</th></tr></thead>
+          <thead><tr><th>Student ID</th><th>Name</th><th>Status</th><th>Time left</th><th>Answered</th><th>Score</th><th>Integrity</th></tr></thead>
           <tbody></tbody>
         </table></div>
       </div>
@@ -56,8 +57,9 @@
           <a id="export-csv" class="button" href="#" download>Export CSV</a>
         </div>
         <p id="results-summary" class="muted"></p>
+        <p class="muted">Click a ⚠ badge to see each time the student left the test. Suspected, not proven.</p>
         <div class="table-wrap"><table id="results-table">
-          <thead><tr><th>Student ID</th><th>Name</th><th>Score</th><th>%</th><th>Status</th><th></th></tr></thead>
+          <thead><tr><th>Student ID</th><th>Name</th><th>Score</th><th>%</th><th>Status</th><th>Integrity</th><th></th></tr></thead>
           <tbody></tbody>
         </table></div>
       </div>

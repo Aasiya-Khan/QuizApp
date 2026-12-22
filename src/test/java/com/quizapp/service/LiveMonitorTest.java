@@ -1,6 +1,7 @@
 package com.quizapp.service;
 
 import com.quizapp.model.LiveRow;
+import com.quizapp.model.FocusSummary;
 import com.quizapp.model.QuizSession;
 import com.quizapp.model.ResultRow;
 import com.quizapp.model.ShuffledQuestion;
@@ -105,7 +106,7 @@ class LiveMonitorTest {
     private static final LocalDateTime T0 = FakeSchool.OPENS.plusMinutes(5);   // started 10:05, deadline 10:35
 
     private LiveRow row(ResultRow attempt, LiveMonitor.Presence p, LocalDateTime at) {
-        return TeacherService.liveRow(FakeSchool.QUIZ, new Student("S101", "Ali"), attempt, p, at);
+        return TeacherService.liveRow(FakeSchool.QUIZ, new Student("S101", "Ali"), attempt, p, at, FocusSummary.NONE);
     }
 
     @Test

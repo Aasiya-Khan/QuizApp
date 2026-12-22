@@ -235,6 +235,7 @@ function applyEvent(ev) {
   } else if (ev.quizId !== live.quizId) {
     return;                               // about another test
   } else if (ev.type === 'started') {
+    if (row.attemptId !== ev.attemptId) Object.assign(row, { flags: 0, awaySeconds: 0 });   // a new (reset) attempt
     Object.assign(row, { status: 'WRITING', attemptId: ev.attemptId, deadline: ev.deadline,
                          answered: row.answered || 0, score: null, total: null });
   } else if (ev.type === 'answered') {
@@ -245,8 +246,29 @@ function applyEvent(ev) {
     if (row.status === 'WRITING') row.status = 'DISCONNECTED';
   } else if (ev.type === 'reconnected') {
     if (row.status === 'DISCONNECTED') row.status = 'WRITING';
+  } else if (ev.type === 'focus') {        // S12: totals so far for this attempt
+    Object.assign(row, { flags: ev.flags, awaySeconds: ev.awaySeconds });
   }
   renderLive();
+}
+
+// ---------- S12: suspected cheating ----------
+// flags = how many times the student left the test for more than 2 s; seconds = total time away.
+function formatSeconds(seconds) {
+  return seconds < 60 ? seconds + 's' : Math.floor(seconds / 60) + 'm ' + String(seconds % 60).padStart(2, '0') + 's';
+}
+function flagText(flags, seconds) {
+  return '⚠ Suspected cheating (' + flags + (flags === 1 ? ' time' : ' times') + ', total ' + formatSeconds(seconds) + ')';
+}
+function flagCell(flags, seconds) {
+  const c = td('');
+  if (flags > 0) {
+    const badge = document.createElement('span');
+    badge.className = 'flag';
+    badge.textContent = flagText(flags, seconds);
+    c.append(badge);
+  }
+  return c;
 }
 
 function formatLeft(ms) {
@@ -272,7 +294,8 @@ function renderLive() {
     tr.append(td(r.studentId), td(r.name), td(label, cls),
       td(status === 'WRITING' || status === 'DISCONNECTED' ? formatLeft(left) : '', 'num'),
       td(r.answered === null || r.answered === undefined ? '' : r.answered, 'num'),
-      td(r.score === null || r.score === undefined ? '' : r.score + ' / ' + r.total, 'num'));
+      td(r.score === null || r.score === undefined ? '' : r.score + ' / ' + r.total, 'num'),
+      flagCell(r.flags || 0, r.awaySeconds || 0));
     body.append(tr);
   }
   const names = { WRITING: 'writing', DISCONNECTED: 'disconnected', SUBMITTED: 'submitted', TIME_UP: 'time up',
@@ -324,6 +347,7 @@ async function loadResults() {
       td(done && r.total ? Math.round(100 * r.score / r.total) + '%' : '', 'num'),
       td(done ? 'Submitted ' + r.submittedAt.slice(11, 16) : 'Writing… (started ' + r.startedAt.slice(11, 16) + ')',
          done ? 'status-done' : 'status-live'));
+    tr.append(resultFlagCell(r, tr));
     const actions = document.createElement('td');
     actions.append(smallButton('Reset', () => run(async () => {
       if (!confirm('Reset ' + r.name + "'s attempt? Their answers and score are deleted and they can start this test again.")) return;
@@ -337,6 +361,37 @@ async function loadResults() {
   $('results-summary').textContent = rows.length === 0 ? 'Nobody has started this test yet.'
       : rows.length + ' started · ' + submitted + ' submitted'
         + (submitted ? ' · class average ' + Math.round(100 * total / submitted) + '%' : '');
+}
+
+// S12: the badge is a button; it opens (or closes) a row underneath with each time away.
+function resultFlagCell(r, tr) {
+  const c = td('');
+  if (!r.flags) return c;
+  const button = document.createElement('button');
+  button.className = 'flag';
+  button.textContent = flagText(r.flags, r.awaySeconds);
+  button.setAttribute('aria-expanded', 'false');
+  let details = null;
+  button.addEventListener('click', () => {
+    if (details) { details.remove(); details = null; button.setAttribute('aria-expanded', 'false'); return; }
+    details = document.createElement('tr');
+    details.className = 'flag-details';
+    const cell = td('');
+    cell.colSpan = 7;
+    const list = document.createElement('ul');
+    for (const e of r.timesAway) {
+      const li = document.createElement('li');
+      li.textContent = 'Left ' + e.leftAt.slice(11, 19) + ', back ' + e.backAt.slice(11, 19)
+                       + ' · away ' + formatSeconds(e.secondsAway);
+      list.append(li);
+    }
+    cell.append(list);
+    details.append(cell);
+    tr.after(details);
+    button.setAttribute('aria-expanded', 'true');
+  });
+  c.append(button);
+  return c;
 }
 
 // ---------- tests ----------

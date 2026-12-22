@@ -689,3 +689,17 @@
   - **Phone page closed while away:** the time stays in localStorage and is reported when the test is opened again.
   - **Not covered:** the student leaves from inside our own dialog, or never opens the test again. A changed app or page could also simply not report.
 - **Learned:** the desktop app and the phone page notice "left" and "back" in their own way, but both send the same request to the server, and the server decides what counts.
+
+## S12-03 · Teacher side of the flags: Live badge, results, CSV (22 Dec)
+- **Did:**
+  - **Service:** `TeacherService.focusEvents(quizId)` groups a test's flags by attempt. The Live snapshot's `LiveRow` now has `flags` and `awaySeconds`.
+  - **CSV:** three new columns: `suspected_cheating_flags`, `seconds_away`, `times_away` (`10:12:05-10:12:40 (35 s); …`).
+  - **API:** `/results` now has `flags`, `awaySeconds` and `timesAway` per attempt.
+  - **Dashboard:** a new Integrity column with a red "⚠ Suspected cheating (N times, total Xs)" badge. On the Live tab it updates live from the `focus` WebSocket event. In Results the badge is a button that opens a row with each time away.
+  - **Tests:** an H2 test with the real `FocusEventDAO` (results, CSV, Live, and reset deleting the flags through `ON DELETE CASCADE`).
+- **Why:** the teacher decides, so the teacher must see the evidence: live while the class writes, and afterwards in the results and the spreadsheet.
+- **Notes:**
+  - The word "suspected" is used everywhere, plus a legend line: a flag is evidence, not proof.
+  - A reset attempt starts again with 0 flags: the Live page clears the badge when a `started` event brings a new attempt id.
+  - The badge text uses `textContent`, like the rest of the page (no HTML from data).
+- **Learned:** the flags are stored once, and the Live page, the results table and the CSV all read the same rows. Live gets a push event so it doesn't have to ask again.
