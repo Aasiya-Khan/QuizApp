@@ -40,6 +40,14 @@
 - Never commit db.properties or any secret; run git status before every commit.
 - One sprint per request. When a sprint is done, stop and wait.
 
+## v3 rules (this folder; they replace the v2 rules above, which apply only to QuizApp-v2)
+- Work only in ~/IdeaProjects/QuizApp-v3, only on branch v3. Never commit to main or v2, never merge
+  into them, never force-push, never rewrite history, never move or delete tags.
+- Use ONLY the MySQL database quizapp_v3 and the data folder ~/QuizApp-v3. Never touch quizapp,
+  quizapp_v2 or ~/QuizApp.
+- Never commit db.properties or any secret; run git status before every commit.
+- One sprint per request; stop at the end of each sprint.
+
 ## Token budget (use tokens carefully)
 - Read only the files the current step needs. Search first (grep / find with a precise pattern) instead
   of opening files to look around. Never read target/, .idea/, dist/ or jars.

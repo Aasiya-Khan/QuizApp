@@ -9,7 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
 
-// S8: the host's own settings, ~/QuizApp/host.properties. For now only the class name that is announced on the network.
+// S8: the host's own settings, ~/QuizApp-v3/host.properties. For now only the class name that is announced on the network.
 public class HostSettingsDAO {
 
     private static final String CLASS_NAME = "class.name";

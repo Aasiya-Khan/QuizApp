@@ -10,7 +10,7 @@ import java.sql.SQLException;
 import java.util.Properties;
 
 // Opens database connections for the DAOs. Two kinds of database (S7):
-//   db.type = h2    (default) the built-in H2 database, a file in ~/QuizApp/data. Nothing to install.
+//   db.type = h2    (default) the built-in H2 database, a file in ~/QuizApp-v3/data. Nothing to install.
 //   db.type = mysql the MySQL server described by db.host / db.port / db.name / db.user / db.password.
 // The settings come from db.properties. The installed app has no db.properties, so it uses H2.
 public class DBConnection {
@@ -112,7 +112,7 @@ public class DBConnection {
         return conn;
     }
 
-    // db.h2.folder if set (tests), otherwise ~/QuizApp/data.
+    // db.h2.folder if set (tests), otherwise ~/QuizApp-v3/data.
     private static Path h2Folder(Properties p) {
         String folder = p.getProperty("db.h2.folder");
         return folder != null ? Path.of(folder) : AppPaths.dataFolder().resolve("data");

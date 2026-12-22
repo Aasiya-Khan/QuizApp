@@ -10,7 +10,7 @@ import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Properties;
 
-// Storeroom clerk for the teacher's password hash: the file ~/QuizApp/teacher.properties.
+// Storeroom clerk for the teacher's password hash: the file ~/QuizApp-v3/teacher.properties.
 // It is a file, not a table, so it works the same with H2 and MySQL. It only holds the hash (never the password),
 // and it lives in the user's home folder, never in the project or the installer.
 public class TeacherPasswordDAO {

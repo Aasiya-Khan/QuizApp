@@ -62,11 +62,11 @@ Log in with the teacher password (on the host computer or any device on the clas
 ## 5. Database
 
 `db.type` in `db.properties` (next to the app, or `src/main/resources/` in IntelliJ):
-- `h2` (default; the installed app has no `db.properties`): one file, `~/QuizApp/data/quizapp.mv.db`; the tables are
-  created on the first run. **Back up** by copying `~/QuizApp/` while QuizApp is closed.
-- `mysql`: `db.host`, `db.port`, `db.name=quizapp_v2`, `db.user`, `db.password` (never committed).
+- `h2` (default; the installed app has no `db.properties`): one file, `~/QuizApp-v3/data/quizapp.mv.db`; the tables are
+  created on the first run. **Back up** by copying `~/QuizApp-v3/` while QuizApp is closed.
+- `mysql`: `db.host`, `db.port`, `db.name=quizapp_v3`, `db.user`, `db.password` (never committed).
 
-Other files in `~/QuizApp/`: `teacher.properties` (the salted PBKDF2 hash of the teacher password, never the password)
+Other files in `~/QuizApp-v3/`: `teacher.properties` (the salted PBKDF2 hash of the teacher password, never the password)
 and `host.properties` (the class name).
 
 ## 6. Network and firewall
@@ -120,7 +120,8 @@ Broadcast (UDP 8081): `{"app":"QuizApp","className":"Class 10B","ip":"10.69.126.
 ## 9. Develop, test, build
 
 - IntelliJ: run `com.quizapp.Main` (the app) or `com.quizapp.api.ApiServerMain` (the server alone, in a terminal; with
-  MySQL use `sql/schema.sql` + `sql/seed.sql`, and `sql/results.sql` for results).
+  MySQL use `sql/schema.sql` + `sql/seed.sql`, and `sql/results.sql` for results). Do **not** run `sql/lan_setup.sql`:
+  it is for v1 only (students connected straight to MySQL); since v2 students use the API, so no MySQL account for them.
 - Tests: `mvn test` (134 JUnit tests: rules, DAOs on a temporary H2 database, real HTTP and WebSocket round trips).
 - Desktop jar: `mvn package` → `target/quizapp.jar` (no `db.properties` inside).
 - Mac installer: `bash packaging/build-mac.sh` → `target/installer/QuizApp-2.0.0.dmg`.

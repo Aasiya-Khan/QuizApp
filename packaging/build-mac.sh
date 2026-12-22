@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the macOS installer: target/installer/QuizApp-<version>.dmg, with Java inside (the teacher installs nothing else).
+# Builds the macOS installer: target/installer/QuizApp v3-<version>.dmg, with Java inside (the teacher installs nothing else).
 #   bash packaging/build-mac.sh            (version 2.0.0)
 #   bash packaging/build-mac.sh 2.0.1
 # Needs a JDK 17+ (jpackage is part of the JDK). Steps:
@@ -10,7 +10,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-VERSION="${1:-2.0.0}"    # jpackage wants numbers only (2.0.0, not 2.0-beta1)
+VERSION="${1:-3.0.0}"    # jpackage wants numbers only (2.0.0, not 2.0-beta1)
+APP_NAME="QuizApp v3"      # own name (and own bundle id / upgrade UUID), so installing v3 never replaces the v2 app
 
 # Maven: "mvn" if it is on the PATH, else the copy inside IntelliJ IDEA.
 if command -v mvn >/dev/null 2>&1; then
@@ -30,26 +31,26 @@ rm -rf target/jpackage-input target/app-image target/installer
 mkdir -p target/jpackage-input
 cp target/quizapp.jar target/jpackage-input/
 
-echo "3/4 Making QuizApp.app with its own Java ..."
+echo "3/4 Making QuizApp v3.app with its own Java ..."
 jpackage --type app-image \
-    --name QuizApp \
+    --name "$APP_NAME" \
     --app-version "$VERSION" \
     --vendor QuizApp \
     --input target/jpackage-input \
     --main-jar quizapp.jar \
     --main-class com.quizapp.Main \
     --java-options "-Dfile.encoding=UTF-8 --enable-native-access=ALL-UNNAMED" \
-    --mac-package-identifier com.quizapp.QuizApp \
+    --mac-package-identifier com.quizapp.QuizAppV3 \
     --dest target/app-image
 
-bash packaging/check-no-secrets.sh target/quizapp.jar target/app-image/QuizApp.app/Contents/app
+bash packaging/check-no-secrets.sh target/quizapp.jar "target/app-image/$APP_NAME.app/Contents/app"
 
 echo "4/4 Making the .dmg ..."
 jpackage --type dmg \
-    --name QuizApp \
+    --name "$APP_NAME" \
     --app-version "$VERSION" \
     --vendor QuizApp \
-    --app-image target/app-image/QuizApp.app \
+    --app-image "target/app-image/$APP_NAME.app" \
     --dest target/installer
 
 ls -lh target/installer/*.dmg

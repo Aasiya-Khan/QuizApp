@@ -650,3 +650,11 @@
 - **What was hard:** time (client vs server clocks, rounding, locked phones), security details that are easy to miss (HttpOnly cookies, CSRF, WebSocket origin, CSV formulas, per-device lockout), and CI (a GitHub token without `workflow` permission; Intel vs Apple-silicon installers).
 - **If I continued:** save in-progress answers and sessions in the database (survive a host restart); HTTPS with a local certificate; signed installers; teacher accounts for more than one teacher; accessibility review with a screen reader; a question bank with images.
 - **Learned:** _(write in my own words: the three most important things v2 taught me)_
+
+# v3 (branch v3, from v2.0)
+
+## S12-00 · Isolate v3's data (22 Dec)
+- **Did:** CLAUDE.md "v3 rules". Database renamed `quizapp_v2` → `quizapp_v3` in `schema.sql`, `seed.sql`, `results.sql`, the three `sql/tests/*.sql`, `db.properties.example` and (git-ignored) `db.properties`. `AppPaths` default data folder `~/QuizApp` → `~/QuizApp-v3` (comments and README updated). Installer scripts: name "QuizApp v3", Mac bundle id `com.quizapp.QuizAppV3`, a new Windows upgrade UUID, default version 3.0.0. Created `quizapp_v3` from `schema.sql` + `seed.sql`: 70 students, 4 quizzes, 15 questions, 0 attempts. Row counts and `CHECKSUM TABLE` of all tables in `quizapp` and `quizapp_v2` identical before and after. `lan_setup.sql` marked "v1 only" (points at `quizapp`), not run; `'student'@'%'` has no rights on `quizapp_v3` (README says so too).
+- **Why:** v2 and v3 must be able to live on the same laptop. Separate database, data folder (H2 file + teacher password) and app identity mean v3 can never overwrite v2's data or uninstall the v2 app. Windows decides "this is an upgrade" from the upgrade UUID, so v3 needs its own.
+- **Notes:** `schema.sql` starts with `DROP TABLE IF EXISTS`, but after `USE quizapp_v3`, so it only drops tables in v3's own database. Students reach the data through the API since v2, so no MySQL student account is needed.
+- **Learned:** each version gets its own database, its own folder and its own app name, so running v3 can never break v2.
