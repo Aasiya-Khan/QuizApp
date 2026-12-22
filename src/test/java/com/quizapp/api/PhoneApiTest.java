@@ -3,6 +3,7 @@ package com.quizapp.api;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.quizapp.service.FakeSchool;
+import com.quizapp.service.LiveMonitor;
 import com.quizapp.service.QuizService;
 import com.quizapp.service.StudentSessions;
 import io.javalin.Javalin;
@@ -16,6 +17,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 // The requests the phone page sends, as raw HTTP + JSON (exactly what the browser's fetch() does).
@@ -25,11 +27,14 @@ class PhoneApiTest {
     private final HttpClient http = HttpClient.newHttpClient();
     private Javalin server;
     private String base;
+    private final FakeSchool school = new FakeSchool();
+    private final FakeSchool.FakeFocusEvents flags = new FakeSchool.FakeFocusEvents();   // S12
 
     @BeforeEach
     void startServer() {
-        QuizService service = new FakeSchool().service();
-        server = ApiServerMain.createApp(service, new StudentSessions(service)).start("127.0.0.1", 0);
+        QuizService service = school.service();
+        server = ApiServerMain.createApp(service, new StudentSessions(service, new LiveMonitor(), flags))
+                .start("127.0.0.1", 0);
         base = "http://127.0.0.1:" + server.port();
     }
 
@@ -64,6 +69,28 @@ class PhoneApiTest {
         int attempt = send("POST", "/api/quizzes/1/start", token, "").body().get("attemptId").asInt();
         assertEquals(400, send("PUT", "/api/attempts/" + attempt + "/answers", token,
                 "{\"answers\":{\"11\":\"E\"}}").status());
+    }
+
+    // S12: the phone reports "I left the test" when it comes back.
+    @Test
+    void focusEventsOverHttp() throws Exception {
+        String ali = send("POST", "/api/login", null, "{\"studentId\":\"S101\"}").body().get("token").asText();
+        String sara = send("POST", "/api/login", null, "{\"studentId\":\"S102\"}").body().get("token").asText();
+        int attempt = send("POST", "/api/quizzes/1/start", ali, "").body().get("attemptId").asInt();
+        school.serverNow = school.serverNow.plusMinutes(5);   // 5 minutes into the attempt
+        String path = "/api/attempts/" + attempt + "/focus-events";
+        String twentySeconds = "{\"leftAt\":1000000,\"backAt\":1020000,\"sentAt\":1020000}";
+
+        assertTrue(send("POST", path, ali, twentySeconds).body().get("recorded").asBoolean());
+        assertFalse(send("POST", path, ali, "{\"leftAt\":1000000,\"backAt\":1001500}").body().get("recorded").asBoolean());
+        assertEquals(403, send("POST", path, sara, twentySeconds).status());   // not her attempt
+        assertEquals(401, send("POST", path, null, twentySeconds).status());
+        assertEquals(400, send("POST", path, ali, "{\"leftAt\":5,\"backAt\":1}").status());
+
+        send("POST", "/api/attempts/" + attempt + "/submit", ali, "{\"answers\":{}}");
+        assertFalse(send("POST", path, ali, twentySeconds).body().get("recorded").asBoolean());   // after submit
+        assertEquals(1, flags.rows.size());
+        assertEquals(20, flags.rows.get(0).secondsAway());
     }
 
     @Test

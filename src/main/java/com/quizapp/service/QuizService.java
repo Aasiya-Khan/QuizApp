@@ -113,6 +113,15 @@ public class QuizService {
         }
     }
 
+    // S12: the server's time right now (the official exam clock), e.g. to put a "left the test" flag on it.
+    public LocalDateTime serverNow() throws QuizException {
+        try {
+            return timeDAO.now();
+        } catch (SQLException e) {
+            throw databaseError(e);
+        }
+    }
+
     // Start (or resume) a quiz. Rules checked, in order:
     // quiz exists -> quiz is open -> has questions -> not already submitted -> time not up.
     public QuizSession startQuiz(Student student, int quizId) throws QuizException {

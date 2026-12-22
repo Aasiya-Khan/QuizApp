@@ -95,6 +95,13 @@ public class ApiServerMain {
                 Dtos.SubmitRequest body = body(ctx, Dtos.SubmitRequest.class);
                 ctx.json(Dtos.ResultDto.from(sessions.submit(s, intParam(ctx, "id"), letters(body.answers()))));
             });
+            // S12: the student left the test and is back. {"recorded": false} = ignored (2 s or less, or submitted).
+            config.routes.post("/api/attempts/{id}/focus-events", ctx -> {
+                Student s = student(ctx, sessions);
+                Dtos.FocusEventRequest body = body(ctx, Dtos.FocusEventRequest.class);
+                ctx.json(Map.of("recorded", sessions.recordFocusEvent(s, intParam(ctx, "id"),
+                        body.leftAt(), body.backAt(), body.sentAt())));
+            });
             config.routes.get("/api/attempts/{id}/result", ctx -> {
                 Student s = student(ctx, sessions);
                 ctx.json(Dtos.ResultDto.from(sessions.result(s, intParam(ctx, "id"))));

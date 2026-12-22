@@ -1,11 +1,15 @@
 package com.quizapp.service;
 
+import com.quizapp.dao.FocusEventDAO;
+import com.quizapp.model.FocusEvent;
+import com.quizapp.model.FocusSummary;
 import com.quizapp.model.Quiz;
 import com.quizapp.model.QuizResult;
 import com.quizapp.model.QuizSession;
 import com.quizapp.model.ShuffledQuestion;
 import com.quizapp.model.Student;
 
+import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -39,6 +43,7 @@ public class StudentSessions {
 
     private final QuizService quizService;
     private final LiveMonitor monitor;   // S11: tells the teacher's Live page what happens
+    private final FocusEventDAO focusEvents;   // S12: "left the test" flags
     // ConcurrentHashMap: many students' requests arrive at the same time on different threads.
     private final Map<String, Student> tokens = new ConcurrentHashMap<>();
     private final Map<Integer, AttemptState> attempts = new ConcurrentHashMap<>();
@@ -48,8 +53,14 @@ public class StudentSessions {
     }
 
     public StudentSessions(QuizService quizService, LiveMonitor monitor) {
+        this(quizService, monitor, new FocusEventDAO());
+    }
+
+    // S12: tests pass a fake FocusEventDAO that keeps the flags in memory.
+    public StudentSessions(QuizService quizService, LiveMonitor monitor, FocusEventDAO focusEvents) {
         this.quizService = quizService;
         this.monitor = monitor;
+        this.focusEvents = focusEvents;
     }
 
     public LiveMonitor monitor() {
@@ -151,6 +162,33 @@ public class StudentSessions {
             throw new QuizException(QuizException.Kind.CONFLICT, "This quiz has not been submitted yet.");
         }
         return quizService.result(state.session, state.answers);
+    }
+
+    // S12: the student left the test and came back (or the attempt ended while they were away).
+    // Returns true if it was stored as a flag; false if it was ignored: 2 seconds or less, or the attempt was
+    // already submitted. Another student's attempt is refused (ownAttempt). The server's clock decides the times.
+    public boolean recordFocusEvent(Student student, int attemptId, Long leftAt, Long backAt, Long sentAt)
+            throws QuizException {
+        AttemptState state = ownAttempt(student, attemptId);
+        synchronized (state) {   // not at the same moment as a Submit of this attempt
+            if (state.answers != null) {
+                return false;    // submitted: the attempt is over, nothing more is recorded
+            }
+            QuizSession session = state.session;
+            FocusEvent event = FocusRules.toEvent(attemptId, session.getQuiz(), session.getDeadline(),
+                    leftAt, backAt, sentAt, quizService.serverNow());
+            if (event == null) {
+                return false;    // a blip of 2 s or less
+            }
+            try {
+                focusEvents.insert(event);
+                FocusSummary summary = focusEvents.summary(attemptId);
+                monitor.focus(student, session, summary);
+            } catch (SQLException e) {
+                throw new QuizException("The database could not be reached or failed.", e);
+            }
+            return true;
+        }
     }
 
     // The attempt must exist and belong to this student.

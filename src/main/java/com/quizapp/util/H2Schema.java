@@ -4,7 +4,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
 
-// The same four tables as sql/schema.sql, for the built-in H2 database.
+// The same tables as sql/schema.sql, for the built-in H2 database.
 // "IF NOT EXISTS" makes it safe to run on every start: the first run creates the tables,
 // later runs change nothing and never delete data (unlike schema.sql, which DROPs the tables first).
 public final class H2Schema {
@@ -49,6 +49,16 @@ public final class H2Schema {
             FOREIGN KEY (quiz_id)    REFERENCES quizzes(quiz_id) ON DELETE CASCADE,
             FOREIGN KEY (student_id) REFERENCES students(student_id),
             UNIQUE (quiz_id, student_id)
+        )""",
+        // S12: "left the test" events (suspected cheating), see sql/schema.sql
+        """
+        CREATE TABLE IF NOT EXISTS focus_events (
+            focus_id     INT AUTO_INCREMENT PRIMARY KEY,
+            attempt_id   INT NOT NULL,
+            left_at      DATETIME NOT NULL,
+            back_at      DATETIME NOT NULL,
+            seconds_away INT NOT NULL,
+            FOREIGN KEY (attempt_id) REFERENCES attempts(attempt_id) ON DELETE CASCADE
         )"""
     };
 

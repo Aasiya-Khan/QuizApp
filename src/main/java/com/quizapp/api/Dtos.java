@@ -67,6 +67,10 @@ public final class Dtos {
     // PUT /api/attempts/{id}/answers  {"answers":{...}}  ->  {"saved":3}  (S10 autosave)
     public record SavedDto(int saved) { }
 
+    // S12: "I left the test at leftAt and came back at backAt", times on the device's clock in milliseconds since
+    // 1970 (JavaScript's Date.now(), Java's System.currentTimeMillis()). sentAt = the device's clock when sending.
+    public record FocusEventRequest(Long leftAt, Long backAt, Long sentAt) { }
+
     // POST /api/attempts/{id}/submit  {"answers":{"12":"B","15":"D"}}  (question id -> letter ON SCREEN)
     public record SubmitRequest(Map<Integer, String> answers) { }
 

@@ -1,16 +1,20 @@
 package com.quizapp.service;
 
 import com.quizapp.dao.AttemptDAO;
+import com.quizapp.dao.FocusEventDAO;
 import com.quizapp.dao.QuestionDAO;
 import com.quizapp.dao.QuizDAO;
 import com.quizapp.dao.StudentDAO;
 import com.quizapp.dao.TimeDAO;
 import com.quizapp.model.Attempt;
+import com.quizapp.model.FocusEvent;
+import com.quizapp.model.FocusSummary;
 import com.quizapp.model.Question;
 import com.quizapp.model.Quiz;
 import com.quizapp.model.Student;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -114,6 +118,26 @@ public class FakeSchool {
                 }
             }
             return ids;
+        }
+    }
+
+    // S12: the focus_events "table" in memory.
+    public static class FakeFocusEvents extends FocusEventDAO {
+        public final List<FocusEvent> rows = new ArrayList<>();
+
+        @Override
+        public synchronized void insert(FocusEvent e) {
+            rows.add(e);
+        }
+
+        @Override
+        public synchronized FocusSummary summary(int attemptId) {
+            return FocusSummary.of(rows.stream().filter(e -> e.attemptId() == attemptId).toList());
+        }
+
+        @Override
+        public synchronized List<FocusEvent> findByQuiz(int quizId) {
+            return List.copyOf(rows);   // the fake school has only quiz 1
         }
     }
 }

@@ -664,3 +664,15 @@
 - **Why:** plan before code: the FR-IDs give every S12 step something to point to, and the README tells readers that v3 is not finished.
 - **Notes:** S12-00b (carry S4-05 "no time limit" from `main`) was not needed: `git merge-base --is-ancestor 453ddf5 v3` says the commit is already in v3's history (v2 was made from `main` after S4-05). The cherry-pick only conflicted in README/LEARNING_LOG, so it was aborted. The desktop app, phone page (`app.js`) and dashboard (`teacher.js`) already show "no limit".
 - **Learned:** a cherry-pick copies a commit; if the branch already has that commit, there is nothing to copy.
+
+# Sprint S12 · Exam integrity + difficulty tracking → v3.0
+
+## S12-01 · Focus events on the server: table, rules, endpoint, live event (22 Dec)
+- **Did:** new table `focus_events` (attempt_id, left_at, back_at, seconds_away; `ON DELETE CASCADE`) in `schema.sql`, `H2Schema` and a new non-destructive `sql/migrations/v3_s12.sql` (run on `quizapp_v3`). Model `FocusEvent`, `FocusSummary`; DAO `FocusEventDAO` (insert, `COUNT`/`SUM` summary per attempt, `JOIN attempts` to list a quiz's events). Service: `FocusRules` (the one threshold `MAX_IGNORED_MS = 2000`, device times → server time, cut at the deadline) and `StudentSessions.recordFocusEvent` (own attempt only, ignored after submit). `QuizService.serverNow()`. API `POST /api/attempts/{id}/focus-events` → `{"recorded": true|false}`. `LiveMonitor` pushes a new `focus` event with the attempt's count and total seconds. Tests: `FocusEventTest` (8) + an HTTP test in `PhoneApiTest`.
+- **Why:** students may leave the test, but each time away of more than 2 s becomes a flag ("suspected cheating") for the teacher. The rules live in the Service; the API only passes the request on.
+- **Notes:**
+  - The device's clock can be wrong, so only DIFFERENCES between its times are used. "Came back 3 s before sending, away 20 s" is placed on the server's clock: back = server now − 3 s, left = back − 20 s.
+  - Time after the deadline doesn't count. A start time before the attempt could have begun (e.g. `leftAt = 0`) is moved to the earliest possible start.
+  - The check and the insert happen inside `synchronized (state)`, the same lock Submit uses, so a flag can't slip in after the attempt was submitted.
+  - A changed client could simply not report. A flag is evidence, not proof, and no flag doesn't prove anything either.
+- **Learned:** when the student comes back, the device says "I was away from … to …". The server keeps it only if it was more than 2 seconds, puts it on its own clock and tells the teacher's Live page.

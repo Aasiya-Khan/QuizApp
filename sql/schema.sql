@@ -3,6 +3,7 @@ CREATE DATABASE IF NOT EXISTS quizapp_v3;
 USE quizapp_v3;
 
 -- Remove old tables (children first, parents last)
+DROP TABLE IF EXISTS focus_events;
 DROP TABLE IF EXISTS attempts;
 DROP TABLE IF EXISTS questions;
 DROP TABLE IF EXISTS students;
@@ -49,4 +50,15 @@ CREATE TABLE attempts (
     FOREIGN KEY (quiz_id)    REFERENCES quizzes(quiz_id) ON DELETE CASCADE,
     FOREIGN KEY (student_id) REFERENCES students(student_id),
     UNIQUE (quiz_id, student_id)
+);
+
+-- S12 (v3): each time a student left the test window or page for more than 2 seconds ("suspected cheating").
+-- Times are the SERVER's clock. Deleting an attempt (reset) deletes its events too.
+CREATE TABLE focus_events (
+    focus_id     INT AUTO_INCREMENT PRIMARY KEY,
+    attempt_id   INT NOT NULL,
+    left_at      DATETIME NOT NULL,
+    back_at      DATETIME NOT NULL,
+    seconds_away INT NOT NULL,
+    FOREIGN KEY (attempt_id) REFERENCES attempts(attempt_id) ON DELETE CASCADE
 );

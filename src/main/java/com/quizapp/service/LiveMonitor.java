@@ -1,5 +1,6 @@
 package com.quizapp.service;
 
+import com.quizapp.model.FocusSummary;
 import com.quizapp.model.QuizSession;
 import com.quizapp.model.Student;
 
@@ -103,6 +104,12 @@ public class LiveMonitor {
         writing.remove(s.getStudentId());
         emit(LiveEvent.submitted(session.getQuiz().getQuizId(), s.getStudentId(), s.getName(), session.getAttemptId(),
                 score, total));
+    }
+
+    // S12: a new "left the test" flag; the event carries the attempt's totals so far.
+    void focus(Student s, QuizSession session, FocusSummary summary) {
+        emit(LiveEvent.focus(session.getQuiz().getQuizId(), s.getStudentId(), session.getAttemptId(),
+                summary.count(), summary.totalSeconds()));
     }
 
     // Any request with the student's token: still there. A student who was "disconnected" is back.
