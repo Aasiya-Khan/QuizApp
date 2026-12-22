@@ -16,7 +16,7 @@ public final class Firewall {
         String os = System.getProperty("os.name", "").toLowerCase();
         if (os.contains("mac")) {
             return macFirewallOn()
-                    ? "The Mac firewall is on. If macOS asks \"Accept incoming network connections?\", click Allow. "
+                    ? "The Mac firewall is on: click Allow if macOS asks about incoming connections. "
                       + "If students can't connect: System Preferences → Security & Privacy → Firewall → Firewall Options "
                       + "(macOS 13+: System Settings → Network → Firewall → Options) → QuizApp → Allow incoming connections."
                     : null;

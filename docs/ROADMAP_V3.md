@@ -17,6 +17,7 @@ so weak questions and weak topics stand out.
 | Sprint | Name | Tag | Status |
 |---|---|---|---|
 | S12 | Exam integrity + difficulty tracking | v3.0 | ☑ |
+| S13 | Host screen redesign (desktop) | – | ☑ S13-01 |
 
 **v3.0 done (22 Dec): S12 ☑. See `docs/FRD_V3.md` for every FR with the test that proves it.**
 

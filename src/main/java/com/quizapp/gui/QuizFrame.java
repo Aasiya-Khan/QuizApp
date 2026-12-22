@@ -78,7 +78,7 @@ public final class QuizFrame extends JFrame {
     private boolean busy;      // true while a server call is running
 
     public QuizFrame() {
-        super("QuizApp");
+        super("QuizApp v3");
         deck.add(startPanel, START);   // the first card added is shown first
         deck.add(hostPanel, HOST);
         deck.add(loginPanel, LOGIN);
@@ -141,7 +141,11 @@ public final class QuizFrame extends JFrame {
                         return true;
                     },
                     started -> {
-                        setTitle("QuizApp: hosting a class");
+                        setTitle("QuizApp v3: hosting a class");
+                        if (getWidth() < 940) {   // S13: the host screen needs a little more room than the student screens
+                            setSize(940, 620);
+                            setLocationRelativeTo(null);
+                        }
                         hostPanel.showHosting();
                         cards.show(deck, HOST);
                     });
@@ -154,7 +158,7 @@ public final class QuizFrame extends JFrame {
                 "Stop hosting?", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
         if (choice == JOptionPane.YES_OPTION) {
             hostServer.stop();
-            setTitle("QuizApp");
+            setTitle("QuizApp v3");
             cards.show(deck, START);
         }
     }

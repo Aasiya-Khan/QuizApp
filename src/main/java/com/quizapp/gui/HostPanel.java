@@ -6,6 +6,7 @@ import com.quizapp.net.QrCode;
 import com.quizapp.util.DBConnection;
 import com.quizapp.util.Firewall;
 
+import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.ImageIcon;
@@ -15,15 +16,19 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Desktop;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.awt.Toolkit;
+import java.awt.datatransfer.StringSelection;
 import java.awt.event.ActionListener;
 import java.io.File;
 import java.net.URI;
@@ -46,6 +51,8 @@ class HostPanel extends JPanel {
     private final JLabel databaseLabel = new JLabel();
     private final JLabel summaryLabel = new JLabel();
     private final JLabel firewallLabel = new JLabel();
+    private final JPanel firewallBanner = new JPanel();   // S13: amber strip, hidden if no firewall tip
+    private final JButton dashboardButton = Style.primary("Open teacher dashboard");   // S9: results, tests, class
 
     // The "Import a test" form keeps what was typed, so after an error the teacher only fixes the mistake.
     private final JTextField titleField = new JTextField(24);
@@ -57,71 +64,175 @@ class HostPanel extends JPanel {
 
     HostPanel(QuizFrame frame) {
         this.frame = frame;
-        setLayout(new BorderLayout(0, 12));
+        setLayout(new BorderLayout(0, 14));
         setBorder(Style.padding());
+        setBackground(Style.PAGE);
 
+        add(header(), BorderLayout.NORTH);
+        add(cards(), BorderLayout.CENTER);
+        add(footer(), BorderLayout.SOUTH);
+    }
+
+    // ---- S13 layout: header / two cards / status + firewall + buttons ----
+
+    // Left: title and "● Hosting". Right: the class name students see in "Join a class" (S8).
+    private JPanel header() {
         JLabel title = new JLabel("Hosting your class");
-        title.setFont(Style.TITLE);
-        // S8: the class name students see in "Join a class" on their laptops.
-        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        JLabel nameLabel = new JLabel("   Class name:");
-        nameLabel.setFont(Style.BODY);
+        title.setFont(Style.TITLE.deriveFont(24f));
+        JLabel live = new JLabel("● Hosting: students can join now");
+        live.setFont(Style.SMALL.deriveFont(Font.BOLD));
+        live.setForeground(Style.GREEN);
+        JPanel left = column(title, live);
+
+        JLabel nameLabel = new JLabel("Class name");
+        nameLabel.setFont(Style.SMALL);
+        nameLabel.setForeground(Style.MUTED);
         nameField.setFont(Style.BODY);
-        JButton renameButton = new JButton("Rename");
-        top.add(title);
-        top.add(nameLabel);
-        top.add(nameField);
-        top.add(renameButton);
+        nameField.setToolTipText("The name students see in their class list");
+        JButton renameButton = Style.button("Rename", false);
         ActionListener rename = e -> frame.runInBackground("Renaming the class...",
                 () -> frame.getHostServer().rename(nameField.getText()), nameField::setText);
         renameButton.addActionListener(rename);
         nameField.addActionListener(rename);
-        add(top, BorderLayout.NORTH);
+        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        right.setOpaque(false);
+        right.add(nameLabel);
+        right.add(nameField);
+        right.add(renameButton);
 
-        JPanel middle = new JPanel();
-        middle.setLayout(new BoxLayout(middle, BoxLayout.Y_AXIS));
-        JLabel tell = new JLabel("Students on phones: open this address in the browser (Safari, Chrome):");
-        addressLabel.setFont(Style.BIG.deriveFont(40f));
-        for (JLabel l : List.of(tell, desktopLabel, otherAddresses, databaseLabel, summaryLabel)) {
-            l.setFont(Style.BODY);
-        }
-        firewallLabel.setFont(Style.BODY.deriveFont(Font.PLAIN, 14f));
-        firewallLabel.setForeground(Style.AMBER);
-        for (JLabel l : List.of(tell, addressLabel, desktopLabel, otherAddresses, summaryLabel, databaseLabel,
-                firewallLabel)) {
-            l.setAlignmentX(Component.LEFT_ALIGNMENT);
-            middle.add(l);
-            middle.add(Box.createVerticalStrut(6));
-        }
-        add(middle, BorderLayout.CENTER);
+        JPanel header = new JPanel(new BorderLayout());
+        header.setOpaque(false);
+        header.add(left, BorderLayout.WEST);
+        header.add(right, BorderLayout.EAST);
+        return header;
+    }
 
-        // S8: the QR code for phones, with a caption under it.
-        JPanel qr = new JPanel(new BorderLayout(0, 4));
+    // The phone address card (most important, so the biggest) and the QR code card.
+    private JPanel cards() {
+        addressLabel.setFont(Style.BIG.deriveFont(34f));
+        addressLabel.setForeground(Style.ACCENT);
+        desktopLabel.setFont(Style.BODY);
+        otherAddresses.setFont(Style.SMALL);
+        otherAddresses.setForeground(Style.MUTED);
+        JButton copyButton = Style.button("Copy link", false);
+        copyButton.addActionListener(e -> copyAddress(copyButton));
+        // BoxLayout would stretch a panel to any height; this one is never bigger than its contents.
+        JPanel addressRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0)) {
+            @Override
+            public Dimension getMaximumSize() {
+                return getPreferredSize();
+            }
+        };
+        addressRow.setOpaque(false);
+        addressRow.add(addressLabel);
+        addressRow.add(Box.createHorizontalStrut(14));
+        addressRow.add(copyButton);
+
+        // The glue above and below centres the text vertically next to the QR code.
+        JPanel join = Style.card();
+        join.setLayout(new BoxLayout(join, BoxLayout.Y_AXIS));
+        for (Component c : List.of(Box.createVerticalGlue(),
+                Style.caption("Phones · open in Safari or Chrome"), Box.createVerticalStrut(6),
+                addressRow, Box.createVerticalStrut(4), otherAddresses, Box.createVerticalStrut(28),
+                Style.caption("Laptops with the QuizApp app"), Box.createVerticalStrut(6), desktopLabel,
+                Box.createVerticalGlue())) {
+            ((javax.swing.JComponent) c).setAlignmentX(Component.LEFT_ALIGNMENT);
+            join.add(c);
+        }
+
+        JPanel qr = Style.card();
+        qr.setLayout(new BorderLayout(0, 8));
         qrLabel.setHorizontalAlignment(JLabel.CENTER);
-        JLabel qrCaption = new JLabel("Phones: scan with the camera", JLabel.CENTER);
-        qrCaption.setFont(Style.BODY.deriveFont(14f));
+        JLabel qrCaption = new JLabel("Scan with the phone camera", JLabel.CENTER);
+        qrCaption.setFont(Style.SMALL);
+        qrCaption.setForeground(Style.MUTED);
         qr.add(qrLabel, BorderLayout.CENTER);
         qr.add(qrCaption, BorderLayout.SOUTH);
-        JPanel qrTop = new JPanel(new BorderLayout());   // keeps the QR and its caption together at the top
-        qrTop.add(qr, BorderLayout.NORTH);
-        add(qrTop, BorderLayout.EAST);
 
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        JButton classButton = new JButton("Import class list (CSV)…");
-        JButton testButton = new JButton("Import a test (CSV)…");
-        JButton dashboardButton = new JButton("Open teacher dashboard");   // S9: results, tests, class in the browser
-        JButton stopButton = new JButton("Stop hosting");
-        for (JButton b : List.of(dashboardButton, classButton, testButton, stopButton)) {
-            b.setFont(Style.BODY);
-            buttons.add(b);
-            buttons.add(Box.createHorizontalStrut(10));
-        }
-        add(buttons, BorderLayout.SOUTH);
+        JPanel cards = new JPanel(new GridBagLayout());
+        cards.setOpaque(false);
+        GridBagConstraints c = new GridBagConstraints();
+        c.fill = GridBagConstraints.BOTH;
+        c.weighty = 1;
+        c.weightx = 1;
+        c.insets = new Insets(0, 0, 0, 14);
+        cards.add(join, c);
+        c.weightx = 0;
+        c.insets = new Insets(0, 0, 0, 0);
+        cards.add(qr, c);
+        return cards;
+    }
 
+    // A quiet status line, the firewall tip (only if needed) and the buttons: one main action on the left,
+    // "Stop hosting" alone on the right so it isn't clicked by mistake.
+    private JPanel footer() {
+        summaryLabel.setFont(Style.SMALL);
+        summaryLabel.setForeground(Style.MUTED);
+        databaseLabel.setFont(Style.SMALL);
+        databaseLabel.setForeground(Style.MUTED);
+        JPanel status = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        status.setOpaque(false);
+        status.add(summaryLabel);
+        status.add(databaseLabel);
+
+        firewallLabel.setFont(Style.SMALL);
+        firewallLabel.setForeground(Style.AMBER);
+        JButton firewallHelp = Style.button("Students can't connect?", false);
+        firewallHelp.addActionListener(e -> JOptionPane.showMessageDialog(this,
+                "<html><body style='width:420px'>" + Style.escape(Firewall.hint()) + "</body></html>",
+                "Firewall", JOptionPane.INFORMATION_MESSAGE));
+        firewallBanner.setLayout(new BorderLayout(12, 0));
+        firewallBanner.putClientProperty("FlatLaf.style", "arc: 12; background: #FFF4E0");
+        firewallBanner.setBorder(BorderFactory.createEmptyBorder(8, 14, 8, 8));
+        firewallBanner.add(firewallLabel, BorderLayout.CENTER);
+        firewallBanner.add(firewallHelp, BorderLayout.EAST);
+
+        JButton classButton = Style.button("Import class list…", false);
+        JButton testButton = Style.button("Import a test…", false);
+        JButton stopButton = Style.button("Stop hosting", true);
+        classButton.setToolTipText("CSV with the columns " + ImportService.CLASS_HEADER);
+        testButton.setToolTipText("CSV with the columns " + ImportService.QUESTION_HEADER);
+        dashboardButton.addActionListener(e -> openDashboard());
         classButton.addActionListener(e -> importClassList());
         testButton.addActionListener(e -> importTest());
         stopButton.addActionListener(e -> frame.stopHosting());
-        dashboardButton.addActionListener(e -> openDashboard());
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        actions.setOpaque(false);
+        actions.add(dashboardButton);
+        actions.add(classButton);
+        actions.add(testButton);
+        JPanel buttons = new JPanel(new BorderLayout());
+        buttons.setOpaque(false);
+        buttons.add(actions, BorderLayout.WEST);
+        buttons.add(stopButton, BorderLayout.EAST);
+
+        JPanel footer = column(status, Box.createVerticalStrut(10), firewallBanner, Box.createVerticalStrut(14), buttons);
+        return footer;
+    }
+
+    // Components under each other, left-aligned, on the grey page (not opaque).
+    private static JPanel column(Component... parts) {
+        JPanel p = new JPanel();
+        p.setOpaque(false);
+        p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
+        for (Component c : parts) {
+            ((javax.swing.JComponent) c).setAlignmentX(Component.LEFT_ALIGNMENT);
+            p.add(c);
+        }
+        return p;
+    }
+
+    // "Copy link": puts the phone address on the clipboard (e.g. to paste it into a class chat).
+    private void copyAddress(JButton button) {
+        String url = addressLabel.getText();
+        if (!url.startsWith("http")) {
+            return;
+        }
+        Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(url), null);
+        button.setText("Copied ✓");
+        javax.swing.Timer back = new javax.swing.Timer(2000, e -> button.setText("Copy link"));
+        back.setRepeats(false);
+        back.start();
     }
 
     // Called when hosting starts: fills in the addresses, database and hint.
@@ -135,27 +246,37 @@ class HostPanel extends JPanel {
             otherAddresses.setText("Turn on Wi-Fi or the hotspot, then press Stop hosting and Host a class again.");
         } else {
             addressLabel.setText(HostServer.phoneUrl(ips.get(0)));
-            qrLabel.setIcon(new ImageIcon(QrCode.image(HostServer.phoneUrl(ips.get(0)), 200)));
-            desktopLabel.setText("Laptops with the QuizApp app: Join a class → Server IP " + ips.get(0));
+            qrLabel.setIcon(new ImageIcon(QrCode.image(HostServer.phoneUrl(ips.get(0)), 190)));
+            desktopLabel.setText("Join a class → Server IP  " + ips.get(0));
             otherAddresses.setText(ips.size() > 1
-                    ? "On another network of this computer: "
-                      + String.join(", ", ips.subList(1, ips.size()).stream().map(HostServer::phoneUrl).toList())
+                    ? "Also: " + String.join(", ", ips.subList(1, ips.size()).stream().map(HostServer::phoneUrl).toList())
                     : " ");
         }
-        databaseLabel.setText("Database: " + DBConnection.describe());
+        databaseLabel.setText("  ·  Database: " + DBConnection.describe());
         String hint = Firewall.hint();
-        firewallLabel.setText(hint == null ? " " : "<html><body style='width:440px'>⚠ " + Style.escape(hint) + "</body></html>");
+        firewallBanner.setVisible(hint != null);
+        if (hint != null) {
+            firewallLabel.setText("⚠ " + firstSentence(hint));
+        }
         if (opensField.getText().isBlank()) {
             LocalDateTime nextHour = LocalDateTime.now().withMinute(0).withSecond(0).withNano(0).plusHours(1);
             opensField.setText(nextHour.format(ImportService.WHEN));
             closesField.setText(nextHour.plusHours(2).format(ImportService.WHEN));
         }
         refreshSummary();
+        SwingUtilities.invokeLater(dashboardButton::requestFocusInWindow);   // the main action, not the name field
+    }
+
+    // The banner shows only the first step ("click Allow"); the full steps are behind "Students can't connect?".
+    static String firstSentence(String hint) {
+        int fix = hint.indexOf("If students can't connect");
+        String first = fix > 0 ? hint.substring(0, fix).trim() : hint;
+        return fix == 0 ? "The firewall may block students." : first;
     }
 
     private void refreshSummary() {
         frame.runInBackground("Reading the class list...", imports::classSummary,
-                summary -> summaryLabel.setText("In the database: " + summary));
+                summary -> summaryLabel.setText(summary));
     }
 
     private void importClassList() {

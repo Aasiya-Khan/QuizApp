@@ -736,3 +736,20 @@
 - **Went well:** the layers again. The focus feature is one new Service rule (`FocusRules`) with two small "waiters" (desktop, phone) in front and three views (Live, results, CSV) behind it. The 2-second threshold lives in one place.
 - **Was hard:** clocks again (device time vs server time: only differences are trusted), and the order "report the time away BEFORE the submit". Tests first failed because a fake student "left" before the attempt had even started. The rule was right; the test data was impossible.
 - **Next:** FR-48 (one device per attempt), difficulty per topic, and a real-device check of full screen on Windows.
+
+# Sprint S13 · Host screen redesign
+
+## S13-01 · New look for "Hosting your class" (22 Dec)
+- **Did:**
+  - **Layout:** a grey page with two white rounded cards: the phone address with "Copy link" and the laptop Server IP on the left, the QR code on the right. The header has the title, a green "● Hosting" line and the class name on the right.
+  - **Footer:** a quiet status line (students · tests · database); the firewall tip shrunk to a one-line amber banner, with the full steps behind "Students can't connect?".
+  - **Buttons:** "Open teacher dashboard" is the one filled (blue) button; "Stop hosting" is red and alone on the right.
+  - **`Style`:** new shared helpers (`card`, `primary`, `button`, `caption`, colours).
+  - **Window:** title "QuizApp v3", and it grows to 940×620 while hosting.
+  - **Tests:** `HostPanelTest`. I checked the panel by rendering it to a PNG at 940×620 and 820×520.
+- **Why:** the old screen was one column of equal text: the address, the IP and a long orange warning all competed, and every button looked the same. Now the eye goes to the address/QR first and to the main button next.
+- **Notes:**
+  - `"FlatLaf.style"` is FlatLaf's per-component styling (like a tiny CSS): `arc` = rounded corners.
+  - BoxLayout stretches a panel that has no maximum size, so the address row overrides `getMaximumSize()` to stay as big as its contents. The first try fixed the size before the address was set, which cut it to "http://1", and only the PNG check showed it.
+  - Behaviour is unchanged: same buttons, same imports, same server.
+- **Learned:** good UI is mostly about order: one big thing to look at, one main button, and the rest quieter. Swing can do it with a few colours, spacing and rounded panels.
