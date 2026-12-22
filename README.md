@@ -1,5 +1,9 @@
 # QuizApp v2
 
+> **v3 in progress** (branch `v3`): exam integrity + difficulty tracking, see `docs/ROADMAP_V3.md`.
+> v3 uses its own database `quizapp_v3`, data folder `~/QuizApp-v3` and app name "QuizApp v3", so it installs next to v2.
+> The rest of this README still describes v2.
+
 Offline classroom tests. The teacher's laptop hosts the class; students take timed multiple-choice tests on their
 laptops (desktop app) or phones (any browser) over the local network: classroom Wi-Fi or a phone hotspot. No internet,
 no MySQL and no SQL needed. The server holds the correct answers and does all the marking.

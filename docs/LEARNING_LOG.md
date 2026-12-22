@@ -658,3 +658,9 @@
 - **Why:** v2 and v3 must be able to live on the same laptop. Separate database, data folder (H2 file + teacher password) and app identity mean v3 can never overwrite v2's data or uninstall the v2 app. Windows decides "this is an upgrade" from the upgrade UUID, so v3 needs its own.
 - **Notes:** `schema.sql` starts with `DROP TABLE IF EXISTS`, but after `USE quizapp_v3`, so it only drops tables in v3's own database. Students reach the data through the API since v2, so no MySQL student account is needed.
 - **Learned:** each version gets its own database, its own folder and its own app name, so running v3 can never break v2.
+
+## docs · v3 roadmap (22 Dec)
+- **Did:** new `docs/ROADMAP_V3.md`: sprint S12 "Exam integrity + difficulty tracking" → tag `v3.0`, FR-46 … FR-52 with MoSCoW. README: "v3 in progress" note at the top.
+- **Why:** plan before code: the FR-IDs give every S12 step something to point to, and the README tells readers that v3 is not finished.
+- **Notes:** S12-00b (carry S4-05 "no time limit" from `main`) was not needed: `git merge-base --is-ancestor 453ddf5 v3` says the commit is already in v3's history (v2 was made from `main` after S4-05). The cherry-pick only conflicted in README/LEARNING_LOG, so it was aborted. The desktop app, phone page (`app.js`) and dashboard (`teacher.js`) already show "no limit".
+- **Learned:** a cherry-pick copies a commit; if the branch already has that commit, there is nothing to copy.
