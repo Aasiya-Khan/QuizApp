@@ -13,11 +13,13 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
+import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Font;
+import java.awt.GraphicsDevice;
 import java.awt.GridLayout;
 import java.awt.GridBagLayout;
 import java.awt.event.MouseAdapter;
@@ -26,6 +28,9 @@ import java.awt.event.WindowEvent;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 // The one window of the app. It holds the screens like a deck of cards (CardLayout) and shows one at a time:
@@ -53,6 +58,15 @@ public final class QuizFrame extends JFrame {
     private final ResultPanel resultPanel = new ResultPanel(this);
 
     private Student student;   // who is logged in (null on the login screen)
+
+    // S12: watches for "left the test window"; reports go out one after the other on one background thread.
+    private final FocusWatcher focusWatcher = new FocusWatcher(this, this::reportAway);
+    private final ExecutorService focusSender = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "focus-events");
+        t.setDaemon(true);
+        return t;
+    });
+    private volatile QuizSession currentSession;   // the test on screen, for the focus reports
 
     // S7 host mode: the API server inside this app, and the teacher password rules.
     private final HostServer hostServer = new HostServer();
@@ -196,19 +210,76 @@ public final class QuizFrame extends JFrame {
                 () -> service.startQuiz(student, quizId),
                 session -> {
                     listPanel.stopLiveUpdates();   // the list is hidden now; stop its countdown
+                    currentSession = session;
+                    enterFullScreen();             // S12: the test fills the screen
                     questionPanel.start(session);
                     cards.show(deck, QUESTIONS);
+                    focusWatcher.start();
                 });
     }
 
     void submit(QuizSession session, Map<Integer, Character> answers, boolean timeUp) {
+        focusWatcher.stop();   // S12: still away (time ran out)? That is reported now, BEFORE the submit
         runInBackground("Submitting your answers...",
-                () -> service.submit(session, answers),
+                () -> {
+                    waitForFocusReports();
+                    return service.submit(session, answers);
+                },
                 result -> {
+                    leaveFullScreen();
                     resultPanel.show(result, timeUp);
                     cards.show(deck, RESULT);
                 },
-                this::showQuizList);   // if it fails (e.g. too late): back to the list
+                () -> {
+                    leaveFullScreen();
+                    showQuizList();   // if it fails (e.g. too late): back to the list
+                });
+    }
+
+    // ---- S12: exam integrity ----
+
+    // Called by the FocusWatcher (Swing thread) when the student is back. Sent in the background; if the server
+    // stored it as a flag, the student sees "Leaving the test is recorded." Nothing is blocked or submitted.
+    private void reportAway(long leftAt, long backAt) {
+        QuizSession session = currentSession;
+        if (session == null) {
+            return;
+        }
+        focusSender.execute(() -> {
+            if (service.sendFocusEvent(session.getAttemptId(), leftAt, backAt)) {
+                SwingUtilities.invokeLater(questionPanel::showRecordedNotice);
+            }
+        });
+    }
+
+    // Reports still on their way must reach the server before the submit (after it, they would be ignored).
+    // The sender runs tasks one after the other, so an empty task finishes only after all earlier reports.
+    private void waitForFocusReports() {
+        try {
+            focusSender.submit(() -> { }).get(10, TimeUnit.SECONDS);
+        } catch (Exception e) {
+            // slow network: submit anyway, the answers matter more
+        }
+    }
+
+    // Full screen if this computer supports it (otherwise as big as possible). Java can't stop Alt-Tab / Cmd-Tab,
+    // so this only makes leaving a deliberate action; the FocusWatcher records it.
+    private void enterFullScreen() {
+        GraphicsDevice screen = getGraphicsConfiguration().getDevice();
+        if (screen.isFullScreenSupported()) {
+            screen.setFullScreenWindow(this);
+        } else {
+            setExtendedState(JFrame.MAXIMIZED_BOTH);
+        }
+    }
+
+    private void leaveFullScreen() {
+        currentSession = null;
+        GraphicsDevice screen = getGraphicsConfiguration().getDevice();
+        if (screen.getFullScreenWindow() == this) {
+            screen.setFullScreenWindow(null);
+        }
+        setExtendedState(JFrame.NORMAL);
     }
 
     // S11: tells the server "still here" on a background thread (never makes the window wait).

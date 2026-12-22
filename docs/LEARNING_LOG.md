@@ -676,3 +676,16 @@
   - The check and the insert happen inside `synchronized (state)`, the same lock Submit uses, so a flag can't slip in after the attempt was submitted.
   - A changed client could simply not report. A flag is evidence, not proof, and no flag doesn't prove anything either.
 - **Learned:** when the student comes back, the device says "I was away from … to …". The server keeps it only if it was more than 2 seconds, puts it on its own clock and tells the teacher's Live page.
+
+## S12-02 · Focus listeners: desktop full screen + phone page (22 Dec)
+- **Did:**
+  - **Desktop:** new `gui/FocusWatcher` (a `WindowFocusListener` + `WindowStateListener` for minimise/restore). `QuizFrame` opens the test full screen (`GraphicsDevice.setFullScreenWindow`, or maximised if not supported) and leaves full screen after submit. Reports go out on one background thread (`focus-events`), and `QuestionPanel` shows "Leaving the test is recorded." for 6 s. `ApiClient.sendFocusEvent`.
+  - **Phone (`app.js`):** `visibilitychange` (hidden → note the time, visible → report) and `pagehide`. The existing visible-again code (timer, autosave, heartbeat) stays. The pending time away is kept in localStorage as `quizapp.away.<attemptId>`.
+  - **Tests:** an `ApiClientTest` for the desktop report. `PhoneApiTest` and `ApiClientTest` now use the in-memory fake for flags.
+- **Why:** to notice leaving the test on both kinds of device, without blocking anything. Each device only reports; the server decides (2-second threshold, own clock).
+- **Notes:**
+  - **Focus moved to our own dialog** (e.g. "Submit quiz?"): `getOppositeWindow()` is not null, so it isn't counted as leaving.
+  - **Time ran out while away:** `focusWatcher.stop()` (desktop) or `await reportAway()` (phone) reports it just BEFORE the submit, because the server ignores reports after a submit. The desktop waits for the background thread (an empty task queued last finishes last); the phone chains its reports as promises.
+  - **Phone page closed while away:** the time stays in localStorage and is reported when the test is opened again.
+  - **Not covered:** the student leaves from inside our own dialog, or never opens the test again. A changed app or page could also simply not report.
+- **Learned:** the desktop app and the phone page notice "left" and "back" in their own way, but both send the same request to the server, and the server decides what counts.

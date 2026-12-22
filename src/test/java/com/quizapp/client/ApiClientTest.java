@@ -8,6 +8,7 @@ import com.quizapp.model.QuizSession;
 import com.quizapp.model.ShuffledQuestion;
 import com.quizapp.model.Student;
 import com.quizapp.service.FakeSchool;
+import com.quizapp.service.LiveMonitor;
 import com.quizapp.service.QuizException;
 import com.quizapp.service.QuizService;
 import com.quizapp.service.StudentSessions;
@@ -22,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -34,18 +36,34 @@ class ApiClientTest {
     private Javalin server;
     private String address;            // e.g. 127.0.0.1:53817
     private final ApiClient client = new ApiClient();
+    private final FakeSchool.FakeFocusEvents flags = new FakeSchool.FakeFocusEvents();   // S12
 
     @BeforeEach
     void startServer() {
         school = new FakeSchool();
         QuizService service = school.service();
-        server = ApiServerMain.createApp(service, new StudentSessions(service)).start("127.0.0.1", 0);   // 0 = any free port
+        server = ApiServerMain.createApp(service, new StudentSessions(service, new LiveMonitor(), flags))
+                .start("127.0.0.1", 0);   // 0 = any free port
         address = "127.0.0.1:" + server.port();
     }
 
     @AfterEach
     void stopServer() {
         server.stop();
+    }
+
+    // S12: the desktop app's "left the test window" report.
+    @Test
+    void focusEventFromTheDesktopApp() throws Exception {
+        Student ali = client.login(address, "S101");
+        QuizSession session = client.startQuiz(ali, 1);
+        school.serverNow = school.serverNow.plusMinutes(5);
+        long now = System.currentTimeMillis();
+        assertTrue(client.sendFocusEvent(session.getAttemptId(), now - 8_000, now));
+        assertFalse(client.sendFocusEvent(session.getAttemptId(), now - 1_000, now));   // a blip: ignored
+        assertEquals(1, flags.rows.size());
+        assertEquals(8, flags.rows.get(0).secondsAway());
+        assertFalse(client.sendFocusEvent(999, now - 8_000, now), "an unknown attempt is just not recorded");
     }
 
     @Test

@@ -32,6 +32,8 @@ class QuestionPanel extends JPanel {
     private final JLabel titleLabel = new JLabel();
     private final JLabel timerLabel = new JLabel();
     private final JLabel progressLabel = new JLabel();
+    private final JLabel recordedLabel = new JLabel(" ");   // S12: "Leaving the test is recorded."
+    private final Timer recordedTimer = new Timer(6000, e -> recordedLabel.setText(" "));
     private final JLabel questionLabel = new JLabel();
     private final JRadioButton[] options = new JRadioButton[4];
     private final ButtonGroup group = new ButtonGroup();   // only one option can be picked
@@ -75,11 +77,17 @@ class QuestionPanel extends JPanel {
         }
         add(middle, BorderLayout.CENTER);
 
-        // Bottom: navigation buttons.
-        JPanel bottom = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        bottom.add(prevButton);
-        bottom.add(nextButton);
-        bottom.add(submitButton);
+        // Bottom: the S12 notice on the left, navigation buttons on the right.
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        buttons.add(prevButton);
+        buttons.add(nextButton);
+        buttons.add(submitButton);
+        recordedLabel.setForeground(new Color(0xB00020));
+        recordedLabel.setFont(recordedLabel.getFont().deriveFont(Font.BOLD));
+        recordedTimer.setRepeats(false);
+        JPanel bottom = new JPanel(new BorderLayout());
+        bottom.add(recordedLabel, BorderLayout.WEST);
+        bottom.add(buttons, BorderLayout.EAST);
         add(bottom, BorderLayout.SOUTH);
 
         prevButton.addActionListener(e -> { index--; showQuestion(); });
@@ -93,12 +101,19 @@ class QuestionPanel extends JPanel {
         this.questions = session.getQuestions();
         this.index = 0;
         this.answers = new HashMap<>();
+        recordedLabel.setText(" ");
         // The countdown uses the server's clock: work out how far this laptop's clock is off.
         this.clockOffset = Duration.between(LocalDateTime.now(), session.getServerNow());
         titleLabel.setText(session.getQuiz().getTitle());
         showQuestion();
         tick();
         timer.start();
+    }
+
+    // S12: shown for 6 seconds when the student is back and the server stored the time away as a flag.
+    void showRecordedNotice() {
+        recordedLabel.setText("Leaving the test is recorded.");
+        recordedTimer.restart();
     }
 
     boolean isRunning() {

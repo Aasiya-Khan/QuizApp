@@ -103,6 +103,18 @@ public class ApiClient {
         }
     }
 
+    // S12: "I left the test window from leftAt to backAt" (this laptop's clock, ms). True if the server stored it as
+    // a flag. A failure is ignored (best effort): the test itself must never stop because of this.
+    public boolean sendFocusEvent(int attemptId, long leftAt, long backAt) {
+        try {
+            Map<?, ?> r = send("POST", "/api/attempts/" + attemptId + "/focus-events",
+                    new Dtos.FocusEventRequest(leftAt, backAt, System.currentTimeMillis()), Map.class);
+            return Boolean.TRUE.equals(r.get("recorded"));
+        } catch (QuizException e) {
+            return false;
+        }
+    }
+
     public QuizResult submit(QuizSession session, Map<Integer, Character> answers) throws QuizException {
         Map<Integer, String> letters = new HashMap<>();
         answers.forEach((questionId, letter) -> letters.put(questionId, String.valueOf(letter)));

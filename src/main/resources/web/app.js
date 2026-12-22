@@ -4,6 +4,7 @@
 //   quizapp.token      the login token (like the desktop app's, S6)
 //   quizapp.student    {id, name}
 //   quizapp.attempt    {studentId, quizId, attemptId, submitted}  the test in progress (or its result)
+//   quizapp.away.<id>  {leftAt, backAt}  S12: the student left the test page; not reported to the server yet
 //   quizapp.answers.N  the answers of attempt N (also saved on the server after every tap)
 'use strict';
 
@@ -251,6 +252,7 @@ async function startQuiz(quizId, resuming) {
   testTimer = setInterval(tick, 250);
   heartbeatTimer = setInterval(heartbeat, 10000);   // S11: "still here" for the teacher's Live page
   tick();
+  reportAway();   // S12: the page was closed or reloaded while away? report that time now
   if (Object.keys(local).some((id) => (r.savedAnswers || {})[id] !== local[id])) scheduleSave();
   else setSaveState(Object.keys(answers).length ? 'Saved ✓' : '');
   if (resuming) notice('Welcome back: your test continues. The time kept running.', true);
@@ -378,6 +380,7 @@ async function submit(auto) {
   notice(auto ? 'Time is up: submitting your answers…' : 'Submitting…', true);
   const attemptId = test.attemptId;
   const late = Date.now() - test.endsAt > 30000;   // more than the server's 30 s grace: e.g. the phone was locked
+  await reportAway();   // S12: before the submit; after it the server ignores reports (e.g. time ran out while away)
   try {
     finish(attemptId, await api('POST', '/api/attempts/' + attemptId + '/submit', { answers: test.answers }));
     if (late) notice('The time ran out while this page was asleep: the answers saved before the deadline were marked.', true);
@@ -405,6 +408,7 @@ function finish(attemptId, result) {
   const attempt = store.get('attempt');
   if (attempt) store.set('attempt', Object.assign(attempt, { submitted: true }));
   store.del('answers.' + attemptId);
+  store.del('away.' + attemptId);
   $('notice').hidden = true;
   showResult(result);
 }
@@ -457,15 +461,54 @@ $('back-to-list').addEventListener('click', () => {
   showList();
 });
 
+// ---------- S12: leaving the test ----------
+// Students MAY leave the page (another app, another tab, the phone locked). The page notes WHEN, and reports it when
+// they are back: POST /api/attempts/{id}/focus-events {leftAt, backAt, sentAt} (this phone's clock, ms).
+// The server puts it on its own clock and ignores 2 seconds or less. Kept in localStorage, so closing or reloading
+// the page doesn't lose it: it is reported when the test is opened again (or at the latest before the submit).
+
+function markAway() {
+  if (!test || test.submitting) return;
+  const key = 'away.' + test.attemptId;
+  if (!store.get(key)) store.set(key, { leftAt: Date.now() });
+}
+
+// Reports run one after the other (a chain of promises), so a submit can wait until the last one has arrived.
+let awayReport = Promise.resolve();
+function reportAway() {
+  awayReport = awayReport.then(sendAway);
+  return awayReport;
+}
+
+async function sendAway() {
+  if (!test) return;
+  const attemptId = test.attemptId;
+  const key = 'away.' + attemptId;
+  const away = store.get(key);
+  if (!away) return;
+  const backAt = away.backAt || Date.now();
+  store.del(key);
+  try {
+    const r = await api('POST', '/api/attempts/' + attemptId + '/focus-events',
+                        { leftAt: away.leftAt, backAt, sentAt: Date.now() });
+    if (r && r.recorded) notice('Leaving the test is recorded.');
+  } catch (e) {
+    if (e.status === 0) store.set(key, { leftAt: away.leftAt, backAt });   // offline: try again next time
+  }
+}
+
 // ---------- phone events ----------
 
 // Unlocked / tab shown again: check the time at once (submit if it ran out) and send unsaved answers.
+// S12: hidden = the student left the test page; visible again = back (reported first).
 document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') { markAway(); return; }
   if (document.visibilityState !== 'visible') return;
-  if (test) { tick(); saveNow(); heartbeat(); }
+  if (test) { reportAway(); tick(); saveNow(); heartbeat(); }
   else if (!$('list-screen').hidden) showList();
 });
 window.addEventListener('online', () => { if (test) saveNow(); });
+window.addEventListener('pagehide', markAway);   // S12: the page is closed or replaced while the test runs
 
 // ---------- start ----------
 
