@@ -721,3 +721,18 @@
   - Only attempts submitted from v3 on have answers.
   - `LEFT JOIN` keeps questions nobody answered yet: COUNT gives 0, the page shows "No answers yet", and they go last.
 - **Learned:** GROUP BY makes one group per question, and COUNT/SUM count inside each group. The database does the counting, Java decides Easy/Medium/Hard.
+
+## S12-05 · Sprint S12 done: FRD, roadmap, README, tag v3.0 (22 Dec)
+- **Did:**
+  - New `docs/FRD_V3.md`: FR-46 … FR-53 with status and the test that proves each.
+  - `ROADMAP_V3.md`: S12 ☑, what was built, FR table updated. FR-48 (one device) moved to a later sprint, because it wasn't in the S12 request.
+  - README: title v3, a new section 5a (flags, difficulty, the limitation "flag, don't lock" + Safe Exam Browser, the migration), new API rows, known limits.
+  - A new end-to-end `TeacherApiTest` (student HTTP → H2 → teacher JSON, CSV and WebSocket).
+  - Tag `v3.0`.
+- **Why:** the sprint-end checklist.
+- **Learned:** v3.0 adds two things on top of v2: flags when students leave the test (the teacher decides what they mean) and per-question difficulty from the stored answers.
+
+## Retro · S12 (22 Dec)
+- **Went well:** the layers again. The focus feature is one new Service rule (`FocusRules`) with two small "waiters" (desktop, phone) in front and three views (Live, results, CSV) behind it. The 2-second threshold lives in one place.
+- **Was hard:** clocks again (device time vs server time: only differences are trusted), and the order "report the time away BEFORE the submit". Tests first failed because a fake student "left" before the attempt had even started. The rule was right; the test data was impossible.
+- **Next:** FR-48 (one device per attempt), difficulty per topic, and a real-device check of full screen on Windows.

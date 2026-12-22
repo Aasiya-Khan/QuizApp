@@ -16,37 +16,42 @@ so weak questions and weak topics stand out.
 ## Sprint overview
 | Sprint | Name | Tag | Status |
 |---|---|---|---|
-| S12 | Exam integrity + difficulty tracking | v3.0 | ☐ |
+| S12 | Exam integrity + difficulty tracking | v3.0 | ☑ |
+
+**v3.0 done (22 Dec): S12 ☑. See `docs/FRD_V3.md` for every FR with the test that proves it.**
 
 Before S12: `S12-00` isolated v3's data (database, data folder, installer name). S4-05 (no time limit) was already
 in v3's history from v2, so nothing had to be carried over.
 
 ---
 
-## S12 · Exam integrity + difficulty tracking → `v3.0`
+## S12 · Exam integrity + difficulty tracking → `v3.0` ☑
 - **Goal:** the teacher can trust each score and learn from each test.
-- **Features:**
-  - **Integrity:** the phone page (`visibilitychange` / `blur`) and the desktop app (window loses focus) report
-    "left the test" events to the server; the Service counts them per attempt. The Live tab, the results table and
-    the CSV show the count. A second device can't open the same running attempt.
-  - **Difficulty:** the server stores each submitted answer (new table `attempt_answers`: attempt, question, chosen
-    option, correct or not). A SQL `JOIN` + `GROUP BY` gives per question: answered, % correct, the most-chosen wrong
-    option. The dashboard gets a **Questions** view per test, with too easy (≥ 90 % correct) and too hard (≤ 30 %)
-    flags, and a CSV export.
+- **What was built** (the sprint request of 22 Dec replaced the first plan above where they differ):
+  - **Integrity:** students MAY leave; every time away of more than 2 s is recorded as a flag ("suspected cheating").
+    Nothing is blocked or auto-submitted. Desktop: full screen + `WindowFocusListener` + minimise events.
+    Phone: `visibilitychange` + `pagehide`. Reported on return to `POST /api/attempts/{id}/focus-events`; the server
+    uses its own clock, checks ownership and ignores reports after the submit. Table `focus_events`. Teacher: a live
+    badge, results (click for each time) and CSV columns.
+  - **Difficulty:** every answer is stored at submit (table `answers`, same transaction as the score). SQL `GROUP BY`
+    gives answered and correct per question. Easy ≥ 80% · Medium 50–79% · Hard < 50% (instead of the first plan's
+    90% / 30% flags). Hardest first, Hard highlighted, `GET /api/teacher/quizzes/{id}/difficulty` + a second CSV file.
 - **FR-IDs:**
 
 | FR | Requirement | MoSCoW | Status |
 |---|---|---|---|
-| FR-46 | The server records when a student leaves the test page or window during an attempt (time + count). | M | ☐ |
-| FR-47 | The teacher sees the leave count live (Live tab) and in the results table and CSV. | M | ☐ |
-| FR-48 | One running attempt is answered from one device only; a second device is refused with a clear message. | S | ☐ |
-| FR-49 | The server stores every submitted answer per question (`attempt_answers`). | M | ☐ |
-| FR-50 | The teacher sees per question: answered, % correct, most-chosen wrong option. | M | ☐ |
-| FR-51 | Questions are flagged too easy / too hard; the per-question table exports as CSV. | S | ☐ |
-| FR-52 | Difficulty per topic across all tests (average % correct). | C | ☐ |
+| FR-46 | The server records each time a student leaves the test (window or page) for more than 2 s, in server time. | M | ☑ |
+| FR-47 | The teacher sees the flags live (Live tab) and in the results table and CSV, with each time on click. | M | ☑ |
+| FR-48 | One running attempt is answered from one device only. | S | ☐ moved to a later sprint (not in the S12 request) |
+| FR-49 | The server stores every submitted answer per question (`answers`). | M | ☑ |
+| FR-50 | The teacher sees per question: answered, correct, % correct, hardest first. | M | ☑ |
+| FR-51 | Questions are labelled Easy / Medium / Hard (Hard highlighted); the table exports as CSV. | S | ☑ |
+| FR-52 | Difficulty per topic across all tests (average % correct). | C | ☐ later |
+| FR-53 | The desktop test opens full screen; the student sees "Leaving the test is recorded." on return. | M | ☑ |
 
-- **Tests:** JUnit for the leave-event rules (only during an open attempt, counted once per leave), the one-device
-  rule, the per-question statistics (fake data with known answers), and the CSV; browser test on a phone (switch
-  app → count goes up on the teacher's Live tab).
-- **Out of scope (v3):** blocking other apps or the screen (a browser can't), webcam proctoring, IRT statistics.
-- **Sprint end:** FRD statuses, this roadmap ☑, README, tag `v3.0`.
+- **Tests:** `FocusEventTest`, `DifficultyTest`, plus new cases in `PhoneApiTest`, `ApiClientTest`, `TeacherServiceTest`
+  (H2, real SQL) and `TeacherApiTest` (HTTP + WebSocket end to end). 150 JUnit tests in total.
+- **Out of scope (v3):** blocking other apps, Alt-Tab / Cmd-Tab or screenshots (Java and browsers can't; use Safe Exam
+  Browser for a lockdown), webcam proctoring, IRT statistics.
+- **Steps:** S12-01 server focus events · S12-02 desktop + phone listeners · S12-03 teacher views of the flags ·
+  S12-04 question difficulty · S12-05 docs + tag `v3.0`.

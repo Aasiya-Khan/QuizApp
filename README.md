@@ -1,8 +1,8 @@
-# QuizApp v2
+# QuizApp v3
 
-> **v3 in progress** (branch `v3`): exam integrity + difficulty tracking, see `docs/ROADMAP_V3.md`.
+> **v3.0** (branch `v3`, sprint S12): everything in v2, plus **exam integrity** (suspected-cheating flags) and
+> **question difficulty**. See section 5a, `docs/ROADMAP_V3.md` and `docs/FRD_V3.md`.
 > v3 uses its own database `quizapp_v3`, data folder `~/QuizApp-v3` and app name "QuizApp v3", so it installs next to v2.
-> The rest of this README still describes v2.
 
 Offline classroom tests. The teacher's laptop hosts the class; students take timed multiple-choice tests on their
 laptops (desktop app) or phones (any browser) over the local network: classroom Wi-Fi or a phone hotspot. No internet,
@@ -95,6 +95,36 @@ Some school / public Wi-Fi isolates devices from each other: then use a phone ho
   (`packaging/check-no-secrets.sh`).
 - **Limit:** plain HTTP. On a network you don't trust, use the dashboard on the host computer itself.
 
+## 5a. v3: exam integrity and question difficulty
+
+**Suspected-cheating flags.** Students MAY leave the test; nothing is blocked and nothing is submitted for them.
+Every time they are away for **more than 2 seconds**, it is recorded and flagged. Shorter blips (a system popup) are
+ignored; the 2 s threshold is one constant on the server (`FocusRules.MAX_IGNORED_MS`). The teacher decides what a
+flag means: it is evidence, not proof, so the dashboard always says "suspected".
+- **Desktop app:** the test opens full screen. Losing the window focus (another app, Alt-Tab / Cmd-Tab) or minimising
+  the window counts as leaving. A dialog of QuizApp itself does not count.
+- **Phone page:** the page being hidden (another app or tab, the phone locked) or closed counts as leaving.
+- **Reporting:** on return, the device sends `left at / back at`. The server uses only the differences, puts them on its
+  own clock, checks that the attempt is the student's own, ignores reports after the submit, and counts time only
+  until the deadline. Still away when the time runs out? It is reported just before the automatic submit.
+- **Student:** sees "Leaving the test is recorded." when they come back.
+- **Teacher:**
+  - **Live:** a red **⚠ Suspected cheating (N times, total Xs)** badge, updated the moment it happens.
+  - **Results:** the same badge; click it to see each time away.
+  - **CSV:** columns `suspected_cheating_flags`, `seconds_away`, `times_away`.
+
+**Question difficulty** (Results tab, under the results). Per question: how many students answered it, how many got it
+right, and % correct (right ÷ answered, rounded down). Labels: **Easy** ≥ 80%, **Medium** 50–79%, **Hard** < 50%,
+hardest first, Hard rows highlighted. **Export difficulty CSV** gives a second file. The answers are stored when a test
+is submitted, so only attempts submitted in v3 count.
+
+**Limitation, on purpose:** Java (and a web page) cannot block Alt-Tab / Cmd-Tab, other apps, a second device or
+screenshots. QuizApp **flags** leaving but does not **lock** the computer, and a changed app could simply not report.
+For a real lockdown, run the test in [Safe Exam Browser](https://safeexambrowser.org/) on the students' laptops.
+
+**Existing MySQL database from before S12:** run `sql/migrations/v3_s12.sql` once. It adds `focus_events` and `answers`
+and deletes nothing. The built-in H2 database adds them by itself.
+
 ## 8. API
 
 Errors are `{"error":"…"}` with 400 / 401 / 403 / 404 / 409 / 429 / 503. Times look like `2026-12-21T10:00:00`
@@ -110,13 +140,15 @@ Errors are `{"error":"…"}` with 400 / 401 / 403 / 404 / 409 / 429 / 503. Times
 | `POST /api/attempts/{id}/submit` | score, review (answers only after closing) |
 | `GET /api/attempts/{id}/result` | the result again |
 | `POST /api/heartbeat` | "still here" (every 10 s while writing) |
+| `POST /api/attempts/{id}/focus-events` `{"leftAt","backAt","sentAt"}` (device ms) | v3: left the test → `{"recorded":true\|false}` |
 
 | Teacher (cookie `quizapp_teacher`; changes need `X-QuizApp: 1`) | |
 |---|---|
 | `POST /api/teacher/login` `{"password"}`, `POST /api/teacher/logout`, `GET /api/teacher/me` | |
 | `GET`/`POST /api/teacher/quizzes`, `PUT`/`DELETE /api/teacher/quizzes/{id}`, `PUT …/{id}/questions` | tests |
 | `GET /api/teacher/quizzes/{id}/results`, `…/results.csv`, `DELETE /api/teacher/attempts/{id}` | results, reset |
-| `GET /api/teacher/quizzes/{id}/live` + WebSocket `/ws/teacher` | snapshot + pushed events |
+| `GET /api/teacher/quizzes/{id}/live` + WebSocket `/ws/teacher` | snapshot + pushed events (v3: `focus`) |
+| `GET /api/teacher/quizzes/{id}/difficulty`, `…/difficulty.csv` | v3: question difficulty, hardest first |
 | `GET`/`POST /api/teacher/students`, `POST …/students/import`, `DELETE …/students/{id}` | class list |
 
 Broadcast (UDP 8081): `{"app":"QuizApp","className":"Class 10B","ip":"10.69.126.103","port":8080}`.
@@ -144,3 +176,5 @@ the results.
   hosting stops, students log in and press Start again (the attempt continues with its original deadline; submitted
   scores are always in the database).
 - Plain HTTP (no HTTPS); unsigned installers; one class (one database) per host computer at a time.
+- v3 flags: flag, don't lock (see 5a). Not noticed: leaving from inside a QuizApp dialog, a phone page that is never
+  opened again, a second device. A student can still open the same attempt on two devices (planned: FR-48).

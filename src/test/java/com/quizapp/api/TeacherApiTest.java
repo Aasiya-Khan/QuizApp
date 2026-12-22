@@ -131,6 +131,73 @@ class TeacherApiTest {
                 .get(5, java.util.concurrent.TimeUnit.SECONDS));
     }
 
+    // S12: a flag and the answers go all the way through: student HTTP -> Service -> H2 -> teacher JSON / CSV / socket.
+    // A test without a time limit (999999), so a time away of 20 s just after the start is possible.
+    @Test
+    void flagsAndDifficultyReachTheTeacher() throws Exception {
+        String cookie = login();
+        call("POST", "/api/teacher/students/import", cookie, true, "{\"csv\":\"student_id,name\\nS101,Ali\\n\"}");
+        int id = JSON.readTree(call("POST", "/api/teacher/quizzes", cookie, true,
+                "{\"title\":\"OOP\",\"topic\":\"Java\",\"opens\":\"2026-01-01 09:00\",\"closes\":\"2099-01-01 09:00\","
+                        + "\"duration\":\"999999\",\"csv\":\"question,option_a,option_b,option_c,option_d,correct\\nQ,a,b,c,d,A\"}").body())
+                .get("id").asInt();
+        Socket live = openSocket(cookie, base);
+        Thread.sleep(300);
+
+        String token = JSON.readTree(call("POST", "/api/login", null, false, "{\"studentId\":\"S101\"}").body()).get("token").asText();
+        JsonNode start = JSON.readTree(student("POST", "/api/quizzes/" + id + "/start", token, null).body());
+        int attempt = start.get("attemptId").asInt();
+        long now = System.currentTimeMillis();
+        JsonNode focus = JSON.readTree(student("POST", "/api/attempts/" + attempt + "/focus-events", token,
+                "{\"leftAt\":" + (now - 20_000) + ",\"backAt\":" + now + ",\"sentAt\":" + now + "}").body());
+        assertTrue(focus.get("recorded").asBoolean());
+        JsonNode question = start.get("questions").get(0);
+        // the screen letter of the correct option "a" is wherever "a" was shuffled to
+        int place = 0;
+        for (int i = 0; i < 4; i++) {
+            if (question.get("options").get(i).asText().equals("a")) {
+                place = i;
+            }
+        }
+        student("POST", "/api/attempts/" + attempt + "/submit", token,
+                "{\"answers\":{\"" + question.get("id").asInt() + "\":\"" + (char) ('A' + place) + "\"}}");
+
+        boolean pushed = false;
+        for (String m; (m = live.messages().poll(2, java.util.concurrent.TimeUnit.SECONDS)) != null; ) {
+            JsonNode ev = JSON.readTree(m);
+            if (ev.get("type").asText().equals("focus")) {
+                assertEquals(1, ev.get("flags").asInt());
+                assertEquals(20, ev.get("awaySeconds").asInt());
+                pushed = true;
+                break;
+            }
+        }
+        assertTrue(pushed, "the Live page got the focus event");
+
+        JsonNode result = JSON.readTree(call("GET", "/api/teacher/quizzes/" + id + "/results", cookie, false, null).body()).get(0);
+        assertEquals(1, result.get("flags").asInt());
+        assertEquals(20, result.get("timesAway").get(0).get("secondsAway").asInt());
+        assertEquals(1, JSON.readTree(call("GET", "/api/teacher/quizzes/" + id + "/live", cookie, false, null).body())
+                .get("rows").get(0).get("flags").asInt());
+
+        JsonNode difficulty = JSON.readTree(call("GET", "/api/teacher/quizzes/" + id + "/difficulty", cookie, false, null).body()).get(0);
+        assertEquals(1, difficulty.get("answered").asInt());
+        assertEquals(100, difficulty.get("percent").asInt());
+        assertEquals("Easy", difficulty.get("label").asText());
+        HttpResponse<String> csv = call("GET", "/api/teacher/quizzes/" + id + "/difficulty.csv", cookie, false, null);
+        assertTrue(csv.headers().firstValue("Content-Type").orElse("").startsWith("text/csv"));
+        assertTrue(csv.body().contains("1,Q,1,1,100,Easy"), csv.body());
+        assertEquals(401, call("GET", "/api/teacher/quizzes/" + id + "/difficulty", null, false, null).statusCode());
+        live.ws().abort();
+    }
+
+    private HttpResponse<String> student(String method, String path, String token, String json) throws Exception {
+        return http.send(HttpRequest.newBuilder(URI.create(base + path)).header("Authorization", "Bearer " + token)
+                .header("Content-Type", "application/json")
+                .method(method, json == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(json))
+                .build(), HttpResponse.BodyHandlers.ofString());
+    }
+
     @Test
     void liveSocketPushesWhatStudentsDoAndTheSnapshotAgrees() throws Exception {
         String cookie = login();
