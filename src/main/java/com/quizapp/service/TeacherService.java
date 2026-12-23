@@ -3,6 +3,7 @@ package com.quizapp.service;
 import com.quizapp.dao.AnswerDAO;
 import com.quizapp.dao.AttemptDAO;
 import com.quizapp.dao.FocusEventDAO;
+import com.quizapp.dao.QuestionDAO;
 import com.quizapp.dao.QuizDAO;
 import com.quizapp.dao.StudentDAO;
 import com.quizapp.dao.TimeDAO;
@@ -38,6 +39,7 @@ public class TeacherService {
     private final FocusEventDAO focusEventDAO;   // S12
     private final AnswerDAO answerDAO;           // S12
     private final TimeDAO timeDAO = new TimeDAO();
+    private final QuestionDAO questionDAO = new QuestionDAO();   // S14
     private final ImportService imports;
 
     public TeacherService() {
@@ -84,6 +86,19 @@ public class TeacherService {
             if (!quizDAO.update(quiz)) {
                 throw notFound();
             }
+        } catch (SQLException e) {
+            throw db(e);
+        }
+    }
+
+    // S14: the questions with their correct option, in id order, for the dashboard's question editor.
+    // Only the teacher may see these: students get their questions from QuizService, without the correct option.
+    public List<Question> questions(int quizId) throws QuizException {
+        try {
+            if (quizDAO.findById(quizId) == null) {
+                throw notFound();
+            }
+            return questionDAO.findByQuizId(quizId);
         } catch (SQLException e) {
             throw db(e);
         }

@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.quizapp.model.FocusEvent;
 import com.quizapp.model.FocusSummary;
 import com.quizapp.model.LiveRow;
+import com.quizapp.model.Question;
 import com.quizapp.model.QuizSummary;
 import com.quizapp.model.ResultRow;
 import com.quizapp.model.Student;
@@ -48,6 +49,14 @@ final class TeacherApi {
             return new TestDto(s.quiz().getQuizId(), s.quiz().getTitle(), s.quiz().getTopic(),
                     s.quiz().getOpensAt().format(ImportService.WHEN), s.quiz().getClosesAt().format(ImportService.WHEN),
                     s.quiz().getDurationMinutes(), s.questions(), s.started(), s.submitted());
+        }
+    }
+    // S14: one question WITH its correct option: only ever sent under /api/teacher (cookie checked first).
+    record QuestionDto(String questionText, String optionA, String optionB, String optionC, String optionD,
+                       String correctOption) {
+        static QuestionDto from(Question q) {
+            return new QuestionDto(q.getQuestionText(), q.getOptionA(), q.getOptionB(), q.getOptionC(),
+                    q.getOptionD(), String.valueOf(q.getCorrectOption()));
         }
     }
     // S12: flags = how many times the student left the test ("suspected cheating"), awaySeconds = in total,
@@ -127,6 +136,8 @@ final class TeacherApi {
             service.updateTest(id(ctx), t.title(), t.topic(), t.opens(), t.closes(), t.duration());
             ctx.json(Map.of("updated", true));
         });
+        config.routes.get("/api/teacher/quizzes/{id}/questions", ctx ->
+                ctx.json(service.questions(id(ctx)).stream().map(QuestionDto::from).toList()));
         config.routes.put("/api/teacher/quizzes/{id}/questions", ctx ->
                 ctx.json(Map.of("questions", service.replaceQuestions(id(ctx), body(ctx, CsvRequest.class).csv()))));
         config.routes.delete("/api/teacher/quizzes/{id}", ctx -> {

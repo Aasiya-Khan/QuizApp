@@ -280,4 +280,44 @@ class TeacherApiTest {
         assertEquals(200, call("POST", "/api/teacher/logout", cookie, true, null).statusCode());
         assertEquals(401, call("GET", "/api/teacher/quizzes", cookie, false, null).statusCode());
     }
+
+    // S14: the question editor loads the questions, saves them as CSV, and is refused once a student has started.
+    @Test
+    void questionsForTheEditorLoadSaveAndLockAfterTheFirstStart() throws Exception {
+        String cookie = login();
+        String header = "question,option_a,option_b,option_c,option_d,correct\n";
+        call("POST", "/api/teacher/students/import", cookie, true, "{\"csv\":\"student_id,name\\nS101,Ali\\n\"}");
+        int id = JSON.readTree(call("POST", "/api/teacher/quizzes", cookie, true, JSON.writeValueAsString(java.util.Map.of(
+                "title", "OOP", "topic", "Java", "opens", "2026-01-01 09:00", "closes", "2099-01-01 09:00",
+                "duration", "20", "csv", header + "First?,a,b,c,d,C\nSecond?,e,f,g,h,A"))).body()).get("id").asInt();
+        String path = "/api/teacher/quizzes/" + id + "/questions";
+
+        assertEquals(401, call("GET", path, null, false, null).statusCode());
+        assertEquals(404, call("GET", "/api/teacher/quizzes/9999/questions", cookie, false, null).statusCode());
+
+        JsonNode loaded = JSON.readTree(call("GET", path, cookie, false, null).body());
+        assertEquals(2, loaded.size());
+        assertEquals("First?", loaded.get(0).get("questionText").asText());
+        assertEquals("a", loaded.get(0).get("optionA").asText());
+        assertEquals("b", loaded.get(0).get("optionB").asText());
+        assertEquals("c", loaded.get(0).get("optionC").asText());
+        assertEquals("d", loaded.get(0).get("optionD").asText());
+        assertEquals("C", loaded.get(0).get("correctOption").asText());
+        assertEquals("Second?", loaded.get(1).get("questionText").asText());
+
+        // a comma, quotes and a line break, quoted the way teacher.js does it, come back unchanged
+        String csv = header + "\"Which, of \"\"these\"\"\nis right?\",\"1,5\",b,c,d,B\n";
+        assertEquals(200, call("PUT", path, cookie, true, JSON.writeValueAsString(java.util.Map.of("csv", csv))).statusCode());
+        loaded = JSON.readTree(call("GET", path, cookie, false, null).body());
+        assertEquals(1, loaded.size());
+        assertEquals("Which, of \"these\"\nis right?", loaded.get(0).get("questionText").asText());
+        assertEquals("1,5", loaded.get(0).get("optionA").asText());
+        assertEquals("B", loaded.get(0).get("correctOption").asText());
+
+        String token = JSON.readTree(call("POST", "/api/login", null, false, "{\"studentId\":\"S101\"}").body()).get("token").asText();
+        assertEquals(200, student("POST", "/api/quizzes/" + id + "/start", token, null).statusCode());
+        HttpResponse<String> refused = call("PUT", path, cookie, true, JSON.writeValueAsString(java.util.Map.of("csv", csv)));
+        assertEquals(409, refused.statusCode());
+        assertTrue(JSON.readTree(refused.body()).get("error").asText().contains("Students have already started this test"));
+    }
 }

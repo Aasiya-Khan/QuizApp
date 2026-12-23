@@ -787,3 +787,14 @@
   - The real v3 pages and host panel ran on a temporary H2 database with 10 invented students; `~/QuizApp-v3` was not used.
   - On the host screen, the IP address, QR code and folder path are examples, so nothing private is published.
 - **Learned:** screenshots in a public project need invented data: names, IP addresses and folder paths can be private too.
+
+## S14-01 · API: load a test's questions (23 Dec)
+- **Did:**
+  - `TeacherService.questions(quizId)`: 404 if the test doesn't exist, otherwise the questions from the existing `QuestionDAO`.
+  - `GET /api/teacher/quizzes/{id}/questions`: a list of `questionText`, `optionA` … `optionD`, `correctOption`.
+  - `TeacherApiTest`: 401 without login, 404, the order, a round trip with a comma, quotes and a line break, and 409 after a student has started.
+- **Why:** the question editor (S14-03) must show the saved questions before the teacher can change them.
+- **Notes:**
+  - The JSON names are camelCase like the rest of the API; the database columns are `question_text`, `option_a`, `correct_option`.
+  - The answer contains the correct options. The `before("/api/teacher/*")` check runs first, so a student can't read it.
+- **Learned:** _(to write in my own words)_
