@@ -82,7 +82,7 @@ teacher password.
 |---|---|
 | **Live** | See each student's state (Not started, Logged in, Writing, Disconnected, Time up, Submitted), time left, answers so far, score and flags, updated as it happens |
 | **Results** | Scores, class average and question difficulty; **Export CSV** for Excel; **Reset** an attempt so a student can start again |
-| **Tests** | Create, edit (e.g. give 10 more minutes during the test), replace the questions before anyone starts, delete |
+| **Tests** | Create, edit (e.g. give 10 more minutes during the test), delete. Type the questions on the page or import a CSV; **Edit questions** changes them until the first student starts |
 | **Class** | Add, import or remove students (removing a student also removes their results) |
 
 ## Suspected-cheating flags
@@ -221,7 +221,8 @@ Errors look like `{"error":"…"}` with status 400, 401, 403, 404, 409, 429 or 5
 |---|---|
 | `POST /api/teacher/login`, `POST /api/teacher/logout`, `GET /api/teacher/me` | log in, log out, who am I |
 | `GET` / `POST /api/teacher/quizzes` | list or create tests |
-| `PUT` / `DELETE /api/teacher/quizzes/{id}`, `PUT …/{id}/questions` | edit, delete, replace questions |
+| `PUT` / `DELETE /api/teacher/quizzes/{id}` | edit or delete a test |
+| `GET` / `PUT /api/teacher/quizzes/{id}/questions` | questions with the correct option; replace them all (sent as CSV text, only before anyone starts) |
 | `GET /api/teacher/quizzes/{id}/results`, `…/results.csv` | results |
 | `DELETE /api/teacher/attempts/{id}` | reset an attempt |
 | `GET /api/teacher/quizzes/{id}/live`, WebSocket `/ws/teacher` | live view: first the full picture, then each change |
@@ -240,7 +241,7 @@ You need a JDK 17 or newer and Maven.
 |---|---|
 | Run the app | `com.quizapp.Main` in IntelliJ |
 | Run only the server | `com.quizapp.api.ApiServerMain` |
-| Run the 151 tests | `mvn test` (uses a temporary H2 database) |
+| Run the 152 tests | `mvn test` (uses a temporary H2 database) |
 | Build the jar | `mvn package` → `target/quizapp.jar` |
 | Build the Mac installer | `bash packaging/build-mac.sh` → `target/installer/QuizApp v3-3.0.0.dmg` |
 | Publish a release | push a `v3.*` tag; [GitHub Actions](.github/workflows/installers.yml) builds all three installers and creates the Release |
@@ -260,6 +261,8 @@ belongs to v1, where students connected straight to MySQL.
 5. The laptop joins from the class list. The test opens full screen; switching apps for 10 seconds adds a flag.
 6. Turn off a phone's network: Live shows Disconnected after 30 seconds.
 7. After submitting, check the scores, flags and difficulty in Results, and open both CSV files in Excel.
+8. In Tests, type a test with 2 questions and create it. Edit questions: change one, add one, save. After a student
+   starts it, saving again is refused with a message.
 
 </details>
 

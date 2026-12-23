@@ -1,7 +1,7 @@
 # QuizApp v3: functional requirements (FR-46 …)
 
 v3 continues `docs/FRD_V2.md` (FR-21 … FR-45, all ☑ and still working: the whole v2 test suite still passes).
-Status at `v3.0`. "Checked by" names the JUnit tests and the manual checks in `README.md` / `LEARNING_LOG.md`.
+Status after S14. "Checked by" names the JUnit tests and the manual checks in `README.md` / `LEARNING_LOG.md`.
 
 | FR | Requirement | Sprint | Status | Checked by |
 |---|---|---|---|---|
@@ -13,3 +13,5 @@ Status at `v3.0`. "Checked by" names the JUnit tests and the manual checks in `R
 | FR-51 | Easy ≥ 80% / Medium 50–79% / Hard < 50%, Hard highlighted; second CSV file. | S12 | ☑ | `DifficultyTest.labelsAtTheBorders`, `TeacherApiTest` (difficulty.csv) |
 | FR-52 | Difficulty per topic across all tests. | — | ☐ | later (Could) |
 | FR-53 | The desktop test opens full screen; on return the student sees "Leaving the test is recorded." | S12 | ☑ | manual check on the desktop app still to do (not covered by JUnit) |
+| FR-54 | The teacher types the questions of a new test on the dashboard (text, options A–D, correct option; add and remove), or imports a CSV; both get the same checks. | S14 | ☑ | `ImportServiceTest`, `TeacherApiTest.questionsForTheEditorLoadSaveAndLockAfterTheFirstStart` (quoting); browser test in headless Chrome |
+| FR-55 | The teacher loads a test's questions, changes them and saves; refused once a student has started. | S14 | ☑ | `TeacherApiTest.questionsForTheEditorLoadSaveAndLockAfterTheFirstStart`, `TeacherServiceTest.questionsCanBeReplacedOnlyBeforeAnyoneStarted`; browser test in headless Chrome |

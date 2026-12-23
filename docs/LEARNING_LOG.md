@@ -824,3 +824,9 @@
   - The details part is a `<fieldset>` that is hidden and disabled. Without "disabled", its empty required fields would block the form.
   - I checked S14-02 and S14-03 in headless Chrome on a temporary H2 database; `~/QuizApp-v3` and MySQL were not used.
 - **Learned:** _(to write in my own words)_
+
+## S14-04 · Sprint S14 done: FRD, README, roadmap (23 Dec)
+- **Did:** FR-54 and FR-55 in `docs/FRD_V3.md`; README (Tests tab, API table, 152 tests, checklist step 8); S14 in `docs/ROADMAP_V3.md`.
+- **Why:** the documents must describe what the app does now.
+- **Notes:** no tag yet: a `v3.*` tag also publishes a GitHub Release, so the browser check comes first.
+- **Learned:** _(to write in my own words)_

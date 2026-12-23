@@ -18,6 +18,7 @@ so weak questions and weak topics stand out.
 |---|---|---|---|
 | S12 | Exam integrity + difficulty tracking | v3.0 | ☑ |
 | S13 | Host screen redesign (desktop) | – | ☑ S13-01 |
+| S14 | Type questions in the dashboard | not tagged yet | ☑ |
 
 **v3.0 done (22 Dec): S12 ☑. See `docs/FRD_V3.md` for every FR with the test that proves it.**
 
@@ -56,3 +57,13 @@ in v3's history from v2, so nothing had to be carried over.
   Browser for a lockdown), webcam proctoring, IRT statistics.
 - **Steps:** S12-01 server focus events · S12-02 desktop + phone listeners · S12-03 teacher views of the flags ·
   S12-04 question difficulty · S12-05 docs + tag `v3.0`.
+
+---
+
+## S14 · Type questions in the dashboard ☑
+- **Goal:** the teacher makes and corrects a test in the browser, without a CSV file.
+- **What was built:** `GET /api/teacher/quizzes/{id}/questions`; a question editor in the New test form ("Type questions"
+  or "Import CSV"); "Edit questions" with the same editor. The page sends typed questions as CSV text to the existing
+  requests, so all rules stay in `ImportService` and `TeacherService`.
+- **FR-IDs:** FR-54 ☑, FR-55 ☑ (Should).
+- **Steps:** S14-01 API · S14-02 editor for a new test · S14-03 Edit questions · S14-04 docs.
