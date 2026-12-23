@@ -158,9 +158,9 @@ Broadcast (UDP 8081): `{"app":"QuizApp","className":"Class 10B","ip":"10.69.126.
 - IntelliJ: run `com.quizapp.Main` (the app) or `com.quizapp.api.ApiServerMain` (the server alone, in a terminal; with
   MySQL use `sql/schema.sql` + `sql/seed.sql`, and `sql/results.sql` for results). Do **not** run `sql/lan_setup.sql`:
   it is for v1 only (students connected straight to MySQL); since v2 students use the API, so no MySQL account for them.
-- Tests: `mvn test` (134 JUnit tests: rules, DAOs on a temporary H2 database, real HTTP and WebSocket round trips).
+- Tests: `mvn test` (151 JUnit tests: rules, DAOs on a temporary H2 database, real HTTP and WebSocket round trips).
 - Desktop jar: `mvn package` → `target/quizapp.jar` (no `db.properties` inside).
-- Mac installer: `bash packaging/build-mac.sh` → `target/installer/QuizApp-2.0.0.dmg`.
+- Mac installer: `bash packaging/build-mac.sh` → `target/installer/QuizApp v3-3.0.0.dmg`.
 - Release: push a `v2.*` or `v3.*` tag → GitHub Actions builds both .dmg files and the .exe, checks them for secrets, and
   attaches them to a GitHub Release (`.github/workflows/installers.yml`).
 

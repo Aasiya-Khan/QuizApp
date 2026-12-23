@@ -768,3 +768,8 @@
 - **Did:** the "Release" line in `README.md` now says a `v2.*` or `v3.*` tag builds the installers.
 - **Why:** S13-02 changed the workflow, so the README was out of date.
 - **Learned:** when a build rule changes, the document that explains it must change too.
+
+## S13-04 · README: test count and Mac installer name (23 Dec)
+- **Did:** `README.md` now says 151 JUnit tests (was 134) and `QuizApp v3-3.0.0.dmg` (was `QuizApp-2.0.0.dmg`).
+- **Why:** both lines were left over from v2.
+- **Learned:** numbers and file names in a README go out of date quietly, so check them against a real test run and build.
