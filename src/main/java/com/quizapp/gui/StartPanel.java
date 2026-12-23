@@ -18,8 +18,10 @@ class StartPanel extends JPanel {
         c.insets = new Insets(12, 12, 12, 12);
         c.gridx = 0;
 
-        JLabel title = new JLabel("QuizApp");
+        JLabel title = new JLabel("LANtern");
         title.setFont(Style.BIG);
+        title.setIcon(Logo.icon(128));
+        title.setIconTextGap(20);
         c.gridy = 0; c.gridwidth = 2;
         add(title, c);
 

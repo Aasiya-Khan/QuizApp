@@ -830,3 +830,15 @@
 - **Why:** the documents must describe what the app does now.
 - **Notes:** no tag yet: a `v3.*` tag also publishes a GitHub Release, so the browser check comes first.
 - **Learned:** _(to write in my own words)_
+
+## S15-01 · New name and logo in the app: LANtern (23 Dec)
+- **Did:**
+  - Desktop app: new name in all titles and messages; `gui/Logo.java` loads the logo for the start screen, the login screen, the window and the Dock.
+  - Phone page and dashboard: `logo.svg` and `name.svg` in the header, `favicon.svg` in the browser tab, header in the logo's night colour.
+  - `PhoneApiTest` checks that the server sends the three pictures.
+- **Why:** LAN (the class network) + lantern (a light that needs no internet). The logo is a question mark whose dot is a lantern.
+- **Notes:**
+  - An SVG is a drawing made of shapes, so it stays sharp at any size. Swing can't show SVG by itself, so it gets PNG files.
+  - The 16 and 32 pixel icons are a simpler drawing, because the big logo would be unreadable at that size.
+  - Not renamed on purpose: `quizapp_v3`, `~/QuizApp-v3`, `com.quizapp`, `X-QuizApp` and `"app":"QuizApp"` in the UDP message. Older apps look for that exact text.
+- **Learned:** _(to write in my own words)_

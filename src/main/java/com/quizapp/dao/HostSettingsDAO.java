@@ -41,7 +41,7 @@ public class HostSettingsDAO {
         p.setProperty(CLASS_NAME, name);
         Files.createDirectories(file.getParent());
         try (OutputStream out = Files.newOutputStream(file)) {
-            p.store(out, "QuizApp host settings");
+            p.store(out, "LANtern host settings");
         }
     }
 }

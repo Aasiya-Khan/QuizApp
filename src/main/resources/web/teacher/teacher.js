@@ -18,7 +18,7 @@ async function api(method, path, body) {
       body: body === undefined ? undefined : JSON.stringify(body)
     });
   } catch (e) {
-    throw new ApiError(0, 'No connection to the QuizApp server.');
+    throw new ApiError(0, 'No connection to the LANtern server.');
   }
   let data = null;
   try { data = await response.json(); } catch (e) { /* not JSON */ }

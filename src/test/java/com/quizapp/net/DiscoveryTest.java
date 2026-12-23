@@ -44,7 +44,7 @@ class DiscoveryTest {
     void classNamesAreCleanedUp() {
         assertEquals("Class 10B fake line", parse("{\"app\":\"QuizApp\",\"className\":\"Class 10B\\nfake line\","
                 + "\"ip\":\"10.0.0.5\",\"port\":8080}").orElseThrow().className());
-        assertEquals("QuizApp class", DiscoveryMessage.of("  ", "10.0.0.5", 8080).className());
+        assertEquals("LANtern class", DiscoveryMessage.of("  ", "10.0.0.5", 8080).className());
         assertEquals(DiscoveryMessage.MAX_NAME, DiscoveryMessage.of("y".repeat(100), "10.0.0.5", 8080).className().length());
     }
 

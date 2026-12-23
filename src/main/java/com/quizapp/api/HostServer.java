@@ -31,7 +31,7 @@ public class HostServer {
             server.start(ApiServerMain.ALL_INTERFACES, PORT);
         } catch (RuntimeException e) {
             throw new QuizException(QuizException.Kind.CONFLICT, "Cannot start the server on port " + PORT
-                    + ". Is another QuizApp (or ApiServerMain) already hosting on this computer?");
+                    + ". Is another LANtern (or ApiServerMain) already hosting on this computer?");
         }
         app = server;
         announcer = new ClassAnnouncer(className(), PORT);

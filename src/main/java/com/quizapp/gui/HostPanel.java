@@ -46,7 +46,7 @@ class HostPanel extends JPanel {
     private final JTextField nameField = new JTextField(16);
     private final JLabel qrLabel = new JLabel();
     private final JLabel addressLabel = new JLabel();     // S10: the phone URL, in big text (a QR code comes in S8)
-    private final JLabel desktopLabel = new JLabel();     // the Server IP for laptops with the QuizApp app
+    private final JLabel desktopLabel = new JLabel();     // the Server IP for laptops with the LANtern app
     private final JLabel otherAddresses = new JLabel();
     private final JLabel databaseLabel = new JLabel();
     private final JLabel summaryLabel = new JLabel();
@@ -134,7 +134,7 @@ class HostPanel extends JPanel {
         for (Component c : List.of(Box.createVerticalGlue(),
                 Style.caption("Phones · open in Safari or Chrome"), Box.createVerticalStrut(6),
                 addressRow, Box.createVerticalStrut(4), otherAddresses, Box.createVerticalStrut(28),
-                Style.caption("Laptops with the QuizApp app"), Box.createVerticalStrut(6), desktopLabel,
+                Style.caption("Laptops with the LANtern app"), Box.createVerticalStrut(6), desktopLabel,
                 Box.createVerticalGlue())) {
             ((javax.swing.JComponent) c).setAlignmentX(Component.LEFT_ALIGNMENT);
             join.add(c);

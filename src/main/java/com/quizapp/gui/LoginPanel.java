@@ -43,8 +43,10 @@ class LoginPanel extends JPanel {
         c.insets = new Insets(6, 10, 6, 10);
         c.anchor = GridBagConstraints.WEST;
 
-        JLabel title = new JLabel("QuizApp: Join a class");
+        JLabel title = new JLabel("LANtern: Join a class");
         title.setFont(Style.TITLE);
+        title.setIcon(Logo.icon(32));
+        title.setIconTextGap(10);
         c.gridx = 0; c.gridy = 0; c.gridwidth = 2;
         add(title, c);
 

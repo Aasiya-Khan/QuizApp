@@ -18,12 +18,12 @@ public final class Firewall {
             return macFirewallOn()
                     ? "The Mac firewall is on: click Allow if macOS asks about incoming connections. "
                       + "If students can't connect: System Preferences → Security & Privacy → Firewall → Firewall Options "
-                      + "(macOS 13+: System Settings → Network → Firewall → Options) → QuizApp → Allow incoming connections."
+                      + "(macOS 13+: System Settings → Network → Firewall → Options) → LANtern → Allow incoming connections."
                     : null;
         }
         if (os.contains("win")) {
-            return "If Windows asks about QuizApp, tick \"Private networks\" and click Allow. "
-                    + "If students can't connect: Windows Security → Firewall → Allow an app → QuizApp (Private).";
+            return "If Windows asks about LANtern, tick \"Private networks\" and click Allow. "
+                    + "If students can't connect: Windows Security → Firewall → Allow an app → LANtern (Private).";
         }
         return "If students can't connect, allow incoming TCP port 8080 in this computer's firewall.";
     }

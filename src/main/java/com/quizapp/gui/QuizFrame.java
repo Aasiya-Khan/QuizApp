@@ -78,7 +78,8 @@ public final class QuizFrame extends JFrame {
     private boolean busy;      // true while a server call is running
 
     public QuizFrame() {
-        super("QuizApp v3");
+        super("LANtern");
+        setIconImages(Logo.windowImages());   // title bar and Windows taskbar
         deck.add(startPanel, START);   // the first card added is shown first
         deck.add(hostPanel, HOST);
         deck.add(loginPanel, LOGIN);
@@ -119,7 +120,7 @@ public final class QuizFrame extends JFrame {
             cards.show(deck, HOST);
             return;
         }
-        runInBackground("Opening QuizApp's data...", teacher::needsPassword, firstRun -> {
+        runInBackground("Opening LANtern's data...", teacher::needsPassword, firstRun -> {
             char[][] typed = askPassword(firstRun);
             if (typed == null) {
                 return;   // Cancel
@@ -141,7 +142,7 @@ public final class QuizFrame extends JFrame {
                         return true;
                     },
                     started -> {
-                        setTitle("QuizApp v3: hosting a class");
+                        setTitle("LANtern: hosting a class");
                         if (getWidth() < 940) {   // S13: the host screen needs a little more room than the student screens
                             setSize(940, 620);
                             setLocationRelativeTo(null);
@@ -158,7 +159,7 @@ public final class QuizFrame extends JFrame {
                 "Stop hosting?", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
         if (choice == JOptionPane.YES_OPTION) {
             hostServer.stop();
-            setTitle("QuizApp v3");
+            setTitle("LANtern");
             cards.show(deck, START);
         }
     }
@@ -296,7 +297,7 @@ public final class QuizFrame extends JFrame {
     // ---- helpers ----
 
     void showError(String message) {
-        JOptionPane.showMessageDialog(this, message, "QuizApp", JOptionPane.WARNING_MESSAGE);
+        JOptionPane.showMessageDialog(this, message, "LANtern", JOptionPane.WARNING_MESSAGE);
     }
 
     <T> void runInBackground(String message, ServerTask<T> task, Consumer<T> onSuccess) {

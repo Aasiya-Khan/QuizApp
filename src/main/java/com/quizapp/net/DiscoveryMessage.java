@@ -12,6 +12,7 @@ import java.util.regex.Pattern;
 // Anyone on the network can send UDP packets, so a received message is checked carefully before it is shown.
 public record DiscoveryMessage(String app, String className, String ip, int port) {
 
+    // Not shown to anyone. It stays "QuizApp" after the rename to LANtern, so older and newer apps still find each other.
     public static final String APP = "QuizApp";
     public static final int UDP_PORT = 8081;          // the "notice board" port the joining apps listen on
     public static final int MAX_BYTES = 512;          // a real message is ~100 bytes; anything bigger is ignored
@@ -62,7 +63,7 @@ public record DiscoveryMessage(String app, String className, String ip, int port
     static String cleanName(String name) {
         String clean = name == null ? "" : name.replaceAll("\\p{Cntrl}", " ").trim();
         if (clean.isEmpty()) {
-            clean = "QuizApp class";
+            clean = "LANtern class";
         }
         return clean.length() > MAX_NAME ? clean.substring(0, MAX_NAME) : clean;
     }

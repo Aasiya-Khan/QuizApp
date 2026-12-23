@@ -175,7 +175,7 @@ public class ApiServerMain {
     // Prints the URLs other devices on the same network can use, e.g. http://10.82.134.103:8080/api/health
     private static void printAddresses() {
         System.out.println();
-        System.out.println("QuizApp API is running. Open one of these:");
+        System.out.println("LANtern API is running. Open one of these:");
         System.out.println("  This Mac:      http://localhost:" + PORT + "/api/health");
         for (String ip : lanAddresses()) {
             System.out.println("  Other devices: http://" + ip + ":" + PORT + "/api/health"

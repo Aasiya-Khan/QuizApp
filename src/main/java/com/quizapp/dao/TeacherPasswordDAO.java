@@ -44,7 +44,7 @@ public class TeacherPasswordDAO {
         p.setProperty(KEY, hash);
         Files.createDirectories(file.getParent());
         try (OutputStream out = Files.newOutputStream(file)) {
-            p.store(out, "QuizApp teacher password (salted PBKDF2 hash, not the password)");
+            p.store(out, "LANtern teacher password (salted PBKDF2 hash, not the password)");
         }
         try {
             // macOS/Linux: only this user may read it (rw-------). Windows has no such permissions: skipped.

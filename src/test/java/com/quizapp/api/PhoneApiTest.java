@@ -107,6 +107,10 @@ class PhoneApiTest {
         assertTrue(script.body().contains("/api/attempts/"));
         assertEquals(200, get("/style.css").statusCode());
 
+        for (String picture : new String[] {"/logo.svg", "/name.svg", "/favicon.svg"}) {   // S15
+            assertEquals(200, get(picture).statusCode(), picture);
+            assertTrue(get(picture).headers().firstValue("Content-Type").orElse("").startsWith("image/svg"), picture);
+        }
         assertEquals(404, get("/nothing-here").statusCode());
         assertTrue(get("/teacher/").body().contains("Teacher login"), "S9: the dashboard page");
         assertTrue(get("/teacher/teacher.js").body().contains("X-QuizApp"));

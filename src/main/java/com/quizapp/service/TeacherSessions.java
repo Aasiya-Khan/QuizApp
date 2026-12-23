@@ -36,7 +36,7 @@ public class TeacherSessions {
     public String login(char[] password, String device) throws QuizException {
         if (account.needsPassword()) {
             throw new QuizException(QuizException.Kind.CONFLICT,
-                    "No teacher password yet: open QuizApp on the host computer and click Host a class to set one.");
+                    "No teacher password yet: open LANtern on the host computer and click Host a class to set one.");
         }
         long now = clock.getAsLong();
         Deque<Long> failures = failuresByDevice.computeIfAbsent(device == null ? "?" : device, d -> new ArrayDeque<>());

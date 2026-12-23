@@ -17,7 +17,7 @@ public final class AppPaths {
         try {
             Files.createDirectories(folder);   // does nothing if it already exists
         } catch (IOException e) {
-            throw new RuntimeException("Cannot create the QuizApp data folder: " + folder, e);
+            throw new RuntimeException("Cannot create the LANtern data folder: " + folder, e);
         }
         return folder;
     }
