@@ -1,4 +1,4 @@
-# QuizApp v3: functional requirements (FR-46 …)
+# LANtern (QuizApp v3): functional requirements (FR-46 …)
 
 v3 continues `docs/FRD_V2.md` (FR-21 … FR-45, all ☑ and still working: the whole v2 test suite still passes).
 Status after S14. "Checked by" names the JUnit tests and the manual checks in `README.md` / `LEARNING_LOG.md`.

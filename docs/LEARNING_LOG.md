@@ -851,3 +851,12 @@
   - The Mac bundle id and the Windows upgrade UUID are unchanged. Windows uses the UUID to replace the old version instead of installing a second copy. On a Mac the app file has a new name, so the old "QuizApp v3" must be deleted by hand.
   - The Mac .dmg was built and checked on this laptop; the Windows .exe is built by GitHub Actions.
 - **Learned:** _(to write in my own words)_
+
+## S15-03 · README, pictures and roadmap for LANtern (23 Dec)
+- **Did:** new name and logo in the README, the five pictures taken again, titles of `FRD_V3.md` and `ROADMAP_V3.md`, S15 in the roadmap.
+- **Why:** the documents must show the app as it looks now.
+- **Notes:**
+  - The pictures come from the real app on a temporary H2 database with 10 invented students; `~/QuizApp-v3` and MySQL were not used.
+  - Older log entries and the v2 documents keep the name QuizApp: that was the name then.
+  - No tag yet: a `v3.*` tag also publishes a GitHub Release.
+- **Learned:** _(to write in my own words)_

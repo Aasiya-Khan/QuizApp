@@ -1,4 +1,4 @@
-# QuizApp v3 roadmap
+# LANtern (QuizApp v3) roadmap
 
 ## Vision
 v2 made the class run itself: one installer, host a class, students join from a laptop or a phone, the server marks.
@@ -8,7 +8,7 @@ so weak questions and weak topics stand out.
 
 ## Conventions
 - Branch `v3` (made from `v2.0`). `main` (v1) and `v2` stay frozen. Database `quizapp_v3`, data folder `~/QuizApp-v3`,
-  app name "QuizApp v3": v2 and v3 can be installed side by side.
+  app name "LANtern" (until S15: "QuizApp v3"): v2 and v3 can be installed side by side.
 - Layers stay: GUI / web page → API → Service (all rules) → DAO → DB.
 - FR-IDs continue `docs/FRD_V2.md`: v3 starts at **FR-46**.
 - Status: ☐ planned · ◐ in progress · ☑ done. MoSCoW: **M**ust · **S**hould · **C**ould.
@@ -19,6 +19,7 @@ so weak questions and weak topics stand out.
 | S12 | Exam integrity + difficulty tracking | v3.0 | ☑ |
 | S13 | Host screen redesign (desktop) | – | ☑ S13-01 |
 | S14 | Type questions in the dashboard | not tagged yet | ☑ |
+| S15 | New name and logo: LANtern | not tagged yet | ☑ |
 
 **v3.0 done (22 Dec): S12 ☑. See `docs/FRD_V3.md` for every FR with the test that proves it.**
 
@@ -67,3 +68,14 @@ in v3's history from v2, so nothing had to be carried over.
   requests, so all rules stay in `ImportService` and `TeacherService`.
 - **FR-IDs:** FR-54 ☑, FR-55 ☑ (Should).
 - **Steps:** S14-01 API · S14-02 editor for a new test · S14-03 Edit questions · S14-04 docs.
+
+---
+
+## S15 · New name and logo: LANtern ☑
+- **Goal:** one name and one logo everywhere a teacher or student looks.
+- **Changed:** desktop app, phone page, dashboard, icons, installers, README and its pictures.
+- **Kept on purpose:** database `quizapp_v3`, folder `~/QuizApp-v3`, packages `com.quizapp`, `quizapp.jar`, header `X-QuizApp`,
+  the name in the UDP message, the bundle id and the Windows upgrade UUID. Users don't see them, and changing them would
+  lose data or stop older and newer apps from working together.
+- **FR-IDs:** none (no new function).
+- **Steps:** S15-01 name and logo in the app · S15-02 installers · S15-03 README, pictures, roadmap.

@@ -1,4 +1,8 @@
-# QuizApp v3
+<img src="docs/images/logo.png" width="96" alt="LANtern logo: a pixel question mark whose dot is a lit lantern">
+
+# LANtern
+
+*Called QuizApp until v3.0.1.*
 
 **Timed classroom tests over the local network, with no internet needed.** The teacher's laptop hosts the class.
 Students join from a laptop (desktop app) or a phone (any browser) on the same Wi-Fi or phone hotspot. The server keeps
@@ -22,7 +26,7 @@ the correct answers, runs the clock and does all the marking.
 - **Suspected-cheating flags:** the teacher sees who left the test, how often and for how long.
 - **Question difficulty:** each question is labelled Easy, Medium or Hard from the students' real answers.
 - **New host screen:** a big address, a QR code and one main button.
-- **Installs next to v2:** v3 has its own app name ("QuizApp v3"), database and data folder. Both use port 8080, so host
+- **Installs next to v2:** LANtern has its own app name, database and data folder. Both use port 8080, so host
   with only one of them at a time.
 
 Everything from v2 is still here: phone page, QR code, automatic class list, live view, CSV import and export, and a
@@ -31,20 +35,21 @@ built-in database.
 ## Install
 
 Download the file for your computer from [Releases](https://github.com/Aasiya-Khan/QuizApp/releases). Java is included.
+(Releases up to v3.0.1 still have the old name: `QuizApp-<tag>-…`.)
 
 | Computer | File | First time you open it |
 |---|---|---|
-| Mac, Apple silicon (M1 or newer) | `QuizApp-<tag>-macos-arm64.dmg` | drag to Applications, then right-click → **Open** |
-| Mac, Intel | `QuizApp-<tag>-macos-intel.dmg` | the same |
-| Windows | `QuizApp-<tag>-windows.exe` | **More info → Run anyway**; no administrator needed |
+| Mac, Apple silicon (M1 or newer) | `LANtern-<tag>-macos-arm64.dmg` | drag to Applications, then right-click → **Open** |
+| Mac, Intel | `LANtern-<tag>-macos-intel.dmg` | the same |
+| Windows | `LANtern-<tag>-windows.exe` | **More info → Run anyway**; no administrator needed |
 
-The extra click is needed because the apps are not signed. **Students on phones install nothing.**
+**Had "QuizApp v3" on a Mac?** Delete that old app after installing LANtern; your tests and results stay. The extra click is needed because the apps are not signed. **Students on phones install nothing.**
 
 ## Teacher: host a class
 
 <img src="docs/images/host-screen.png" width="720" alt="Host screen with the class name, the phone address, a QR code and the buttons for the dashboard and imports">
 
-1. Open QuizApp v3 → **Host a class**. The first time, choose a teacher password (8+ characters).
+1. Open LANtern → **Host a class**. The first time, choose a teacher password (8+ characters).
 2. Type a **class name** and press **Rename**, so students can recognise your class.
 3. Add your students and a test:
    - **Import class list…**: a CSV with `student_id,name`.
@@ -61,7 +66,7 @@ The extra click is needed because the apps are not signed. **Students on phones 
 <img src="docs/images/phone-test.png" width="280" alt="Test on a phone: time left, 3 of 5 answered, Saved, and two questions with the chosen option highlighted">
 
 - **Phone:** join the class Wi-Fi or hotspot, scan the QR code and log in with your student ID.
-- **Laptop:** open QuizApp v3 → **Join a class** → choose the class from the list (or type the Server IP) → student ID.
+- **Laptop:** open LANtern → **Join a class** → choose the class from the list (or type the Server IP) → student ID.
 
 Press **Start**, answer, then **Submit**. At 00:00 the test submits by itself. You see your score at once; the correct
 answers appear only after the test closes.
@@ -99,7 +104,7 @@ Students can leave the test; nothing is blocked. Each time they are away for **m
 
 > **A flag is evidence, not proof.** A phone call also makes a student leave the page. The teacher decides what it means.
 
-**QuizApp flags; it does not lock.** It cannot block other apps, a second device or screenshots, and a modified app could
+**LANtern flags; it does not lock.** It cannot block other apps, a second device or screenshots, and a modified app could
 simply not report. For a real lockdown, use [Safe Exam Browser](https://safeexambrowser.org/) on the students' laptops.
 
 ## Question difficulty
@@ -123,14 +128,14 @@ tests submitted in v3 count, because v2 did not store the individual answers.
 |---|---|
 | Phone cannot open the page | Same Wi-Fi or hotspot as the host? Type the address with `http://`, not `https://` |
 | Nobody can connect | Allow incoming connections on the **host** (below); the host screen has **Students can't connect?** |
-| The class is missing from the laptop's list | Allow QuizApp on the **student's laptop** too, or type the Server IP |
+| The class is missing from the laptop's list | Allow LANtern on the **student's laptop** too, or type the Server IP |
 | Still nothing on school or public Wi-Fi | The Wi-Fi may keep devices apart. Use a phone hotspot or your own router |
 | The host screen says "No network" | Turn on Wi-Fi or the hotspot, then **Stop hosting** and host again |
 
 **Firewall**
 - **Mac:** click **Allow** when asked. Later: System Settings → Network → Firewall → Options (macOS 12 and older: System
   Preferences → Security & Privacy → Firewall → Firewall Options).
-- **Windows:** allow QuizApp on **Private networks**.
+- **Windows:** allow LANtern on **Private networks**.
 
 | Port | Used for | Must be allowed on |
 |---|---|---|
@@ -168,7 +173,7 @@ GitHub Actions
 
 ## Data and database
 
-Everything is in the folder `QuizApp-v3` in your home folder:
+Everything is in the folder `QuizApp-v3` in your home folder (the old name stays, so nobody loses data):
 
 | File | Contents |
 |---|---|
@@ -176,7 +181,7 @@ Everything is in the folder `QuizApp-v3` in your home folder:
 | `teacher.properties` | a salted hash of the teacher password, never the password itself |
 | `host.properties` | the class name |
 
-**Back up:** close QuizApp, then copy the whole folder.
+**Back up:** close LANtern, then copy the whole folder.
 
 **Use MySQL instead (optional):** put a `db.properties` next to the app (in IntelliJ: `src/main/resources/`) with
 `db.type=mysql`, `db.host`, `db.port`, `db.name=quizapp_v3`, `db.user` and `db.password`. Git ignores this file: never
@@ -231,7 +236,7 @@ Errors look like `{"error":"…"}` with status 400, 401, 403, 404, 409, 429 or 5
 
 </details>
 
-**Class announcement (UDP 8081):** `{"app":"QuizApp","className":"Class 10B","ip":"10.69.126.103","port":8080}`
+**Class announcement (UDP 8081):** `{"app":"QuizApp","className":"Class 10B","ip":"10.69.126.103","port":8080}` (`app` keeps the old name, so older and newer apps find each other)
 
 ## Develop, test and release
 
@@ -243,7 +248,7 @@ You need a JDK 17 or newer and Maven.
 | Run only the server | `com.quizapp.api.ApiServerMain` |
 | Run the 152 tests | `mvn test` (uses a temporary H2 database) |
 | Build the jar | `mvn package` → `target/quizapp.jar` |
-| Build the Mac installer | `bash packaging/build-mac.sh` → `target/installer/QuizApp v3-3.0.0.dmg` |
+| Build the Mac installer | `bash packaging/build-mac.sh` → `target/installer/LANtern-3.0.0.dmg` |
 | Publish a release | push a `v3.*` tag; [GitHub Actions](.github/workflows/installers.yml) builds all three installers and creates the Release |
 
 For a new MySQL database, run `sql/schema.sql`, then `sql/seed.sql` for sample data. Don't run `sql/lan_setup.sql`: it
@@ -271,6 +276,6 @@ belongs to v1, where students connected straight to MySQL.
 - **If hosting stops during a test**, students must log in and press Start again. Answers not yet submitted are lost, but
   the original deadline stays. Submitted results are safe in the database.
 - **One attempt can be open on two devices** at once. Blocking this is planned (FR-48).
-- **Some absences are not noticed:** a phone page that is never opened again, or leaving from inside a QuizApp dialog.
+- **Some absences are not noticed:** a phone page that is never opened again, or leaving from inside a LANtern dialog.
 - **One class per host computer** at a time.
 - **No HTTPS, and the installers are not signed.**

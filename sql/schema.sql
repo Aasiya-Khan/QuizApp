@@ -1,4 +1,4 @@
--- QuizApp database schema
+-- LANtern (QuizApp v3) database schema
 CREATE DATABASE IF NOT EXISTS quizapp_v3;
 USE quizapp_v3;
 
