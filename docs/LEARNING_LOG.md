@@ -842,3 +842,12 @@
   - The 16 and 32 pixel icons are a simpler drawing, because the big logo would be unreadable at that size.
   - Not renamed on purpose: `quizapp_v3`, `~/QuizApp-v3`, `com.quizapp`, `X-QuizApp` and `"app":"QuizApp"` in the UDP message. Older apps look for that exact text.
 - **Learned:** _(to write in my own words)_
+
+## S15-02 · Installers named LANtern, with the logo (23 Dec)
+- **Did:** `packaging/icons/LANtern.icns` (Mac) and `LANtern.ico` (Windows); both build scripts use the new name and `--icon`; the secrets check expects `LANtern.cfg`; GitHub Actions names the files `LANtern-<tag>-…`.
+- **Why:** the installed app is the first thing a teacher sees.
+- **Notes:**
+  - An icon file holds the same picture in many sizes; the computer picks the one it needs.
+  - The Mac bundle id and the Windows upgrade UUID are unchanged. Windows uses the UUID to replace the old version instead of installing a second copy. On a Mac the app file has a new name, so the old "QuizApp v3" must be deleted by hand.
+  - The Mac .dmg was built and checked on this laptop; the Windows .exe is built by GitHub Actions.
+- **Learned:** _(to write in my own words)_

@@ -1,6 +1,6 @@
 # Builds the installers on GitHub's computers (CI/CD) and, for a v2.* or v3.* tag, attaches them to a GitHub Release.
-#   macOS: QuizApp-<tag>-macos-intel.dmg and -macos-arm64.dmg (Intel Macs and Apple-silicon Macs need different Java)
-#   Windows: QuizApp-<tag>-windows.exe
+#   macOS: LANtern-<tag>-macos-intel.dmg and -macos-arm64.dmg (Intel Macs and Apple-silicon Macs need different Java)
+#   Windows: LANtern-<tag>-windows.exe
 # Every installer bundles its own Java. No secrets are used to BUILD: db.properties is git-ignored, so it is not even
 # on these computers, and packaging/check-no-secrets.sh fails the build if a secret file or setting is found.
 # The only token (github.token, made by GitHub for this run) is given to the last job, which only uploads the files.
@@ -41,7 +41,7 @@ jobs:
       - name: Build the .dmg (tests run, secrets checked)
         run: bash packaging/build-mac.sh "$APP_VERSION"
       - name: Name it after the tag
-        run: mv target/installer/*.dmg "target/installer/QuizApp-${{ github.ref_name }}-macos-${{ matrix.arch }}.dmg"
+        run: mv target/installer/*.dmg "target/installer/LANtern-${{ github.ref_name }}-macos-${{ matrix.arch }}.dmg"
       - uses: actions/upload-artifact@v4
         with:
           name: macos-${{ matrix.arch }}
@@ -67,7 +67,7 @@ jobs:
       - name: Build the .exe (tests run, secrets checked)
         run: bash packaging/build-windows.sh "$APP_VERSION"
       - name: Name it after the tag
-        run: mv target/installer/*.exe "target/installer/QuizApp-${{ github.ref_name }}-windows.exe"
+        run: mv target/installer/*.exe "target/installer/LANtern-${{ github.ref_name }}-windows.exe"
       - uses: actions/upload-artifact@v4
         with:
           name: windows
@@ -96,6 +96,6 @@ jobs:
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$TAG" installers/* --clobber --repo "$GITHUB_REPOSITORY"
           else
-            gh release create "$TAG" installers/* $PRE --repo "$GITHUB_REPOSITORY" --title "QuizApp $TAG" \
-              --notes "Installers with Java included. macOS: Intel or Apple silicon (arm64) .dmg. Windows: .exe. The apps are not signed: on a Mac right-click QuizApp → Open the first time; on Windows click More info → Run anyway."
+            gh release create "$TAG" installers/* $PRE --repo "$GITHUB_REPOSITORY" --title "LANtern $TAG" \
+              --notes "Installers with Java included. macOS: Intel or Apple silicon (arm64) .dmg. Windows: .exe. The apps are not signed: on a Mac right-click LANtern → Open the first time; on Windows click More info → Run anyway."
           fi
