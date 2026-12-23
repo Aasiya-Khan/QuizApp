@@ -423,6 +423,86 @@ function resultFlagCell(r, tr) {
 
 let editingId = null;   // null = the form creates a new test
 
+// S14: the question editor. It only collects text: the typed questions become CSV text and go through the same
+// requests as a CSV file, so every rule (empty, too long, correct = A-D) is checked in one place, ImportService.
+
+const QUESTION_HEADER = 'question,option_a,option_b,option_c,option_d,correct';
+let unchangedCsv = '';   // the editor's content when it was last filled: different now = unsaved typing
+
+// A cell with a comma, a quote or a line break goes in "quotes"; a quote inside it is doubled.
+const csvCell = (text) => /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+const rowCsv = (row) => [...row.querySelectorAll('textarea, select')].map((field) => csvCell(field.value)).join(',');
+const editorCsv = () => [QUESTION_HEADER, ...[...$('q-rows').children].map(rowCsv)].join('\n') + '\n';
+
+function field(labelText, element, value) {
+  const label = document.createElement('label');
+  element.value = value || '';
+  label.append(labelText, element);
+  return label;
+}
+function textArea(rows) {
+  const t = document.createElement('textarea');
+  t.rows = rows;
+  return t;
+}
+
+// Adds one question; q = { questionText, optionA … optionD, correctOption } or nothing for an empty one.
+function addQuestion(q = {}) {
+  const row = document.createElement('div');
+  row.className = 'question';
+  const head = document.createElement('div');
+  head.className = 'question-head';
+  head.append(document.createElement('strong'), smallButton('Remove', () => {
+    row.remove();
+    if (!$('q-rows').children.length) addQuestion();
+    numberQuestions();
+  }, true));
+  head.lastChild.type = 'button';   // inside a form, a button without a type would submit it
+  const options = document.createElement('div');
+  options.className = 'grid';
+  for (const letter of 'ABCD') options.append(field('Option ' + letter, textArea(1), q['option' + letter]));
+  const correct = document.createElement('select');
+  correct.add(new Option('Choose…', ''));
+  for (const letter of 'ABCD') correct.add(new Option(letter, letter));
+  row.append(head, field('Question', textArea(2), q.questionText), options,
+    field('Correct option', correct, q.correctOption));
+  $('q-rows').append(row);
+  numberQuestions();
+  return row;
+}
+
+// "Question 2 (line 3)": the server's messages name the CSV line; a line break inside a question moves the next ones.
+function numberQuestions() {
+  let line = 2;   // line 1 is the header
+  [...$('q-rows').children].forEach((row, i) => {
+    row.querySelector('strong').textContent = 'Question ' + (i + 1) + ' (line ' + line + ')';
+    row.querySelector('button').setAttribute('aria-label', 'Remove question ' + (i + 1));
+    line += rowCsv(row).split('\n').length;
+  });
+}
+
+function setQuestions(questions) {
+  $('q-rows').replaceChildren();
+  questions.forEach((q) => addQuestion(q));
+  if (!questions.length) addQuestion();
+  unchangedCsv = editorCsv();
+}
+
+function showSource() {
+  $('q-editor').hidden = !$('q-type').checked;
+  $('t-file-label').hidden = $('q-type').checked;
+}
+
+// The CSV text to send: typed in the editor or read from the chosen file.
+const questionsCsv = async () => $('q-type').checked ? editorCsv() : readFile($('t-file'));
+
+const mayDiscard = () => editorCsv() === unchangedCsv || confirm('Discard the questions you typed and did not save?');
+
+$('q-type').addEventListener('change', showSource);
+$('q-import').addEventListener('change', showSource);
+$('q-rows').addEventListener('input', numberQuestions);
+$('q-add').addEventListener('click', () => addQuestion().querySelector('textarea').focus());
+
 async function loadTests() {
   tests = await api('GET', '/api/teacher/quizzes');
   const body = $('tests-table').tBodies[0];
@@ -457,6 +537,8 @@ async function loadTests() {
 }
 
 function startEdit(t) {
+  if (!mayDiscard()) return;
+  resetForm();
   editingId = t.id;
   $('test-form-title').textContent = 'Edit "' + t.title + '"';
   $('t-title').value = t.title;
@@ -464,7 +546,7 @@ function startEdit(t) {
   $('t-opens').value = toInput(t.opens);
   $('t-closes').value = toInput(t.closes);
   $('t-duration').value = t.durationMinutes;
-  $('t-file-label').hidden = true;      // questions are changed with "New questions…"
+  $('t-questions').hidden = true;       // questions are changed with "New questions…"
   $('t-save').textContent = 'Save changes';
   $('t-cancel').hidden = false;
   $('t-title').focus();
@@ -474,11 +556,14 @@ function resetForm() {
   editingId = null;
   $('test-form').reset();
   $('test-form-title').textContent = 'New test';
-  $('t-file-label').hidden = false;
+  $('t-questions').hidden = false;
+  showSource();
+  setQuestions([]);
   $('t-save').textContent = 'Create test';
   $('t-cancel').hidden = true;
 }
-$('t-cancel').addEventListener('click', resetForm);
+$('t-cancel').addEventListener('click', () => { if (mayDiscard()) resetForm(); });
+resetForm();   // starts with one empty question
 
 $('test-form').addEventListener('submit', (e) => {
   e.preventDefault();
@@ -486,7 +571,7 @@ $('test-form').addEventListener('submit', (e) => {
     const t = { title: $('t-title').value, topic: $('t-topic').value, opens: fromInput($('t-opens').value),
                 closes: fromInput($('t-closes').value), duration: $('t-duration').value };
     if (editingId === null) {
-      t.csv = await readFile($('t-file'));
+      t.csv = await questionsCsv();
       await api('POST', '/api/teacher/quizzes', t);
       notice('Test "' + t.title + '" created.', true);
     } else {

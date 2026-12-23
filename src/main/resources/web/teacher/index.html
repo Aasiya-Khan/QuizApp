@@ -84,14 +84,28 @@
         </table></div>
 
         <h2 id="test-form-title">New test</h2>
-        <form id="test-form" class="grid">
+        <form id="test-form">
+          <fieldset id="t-details" class="grid">
           <label>Title <input id="t-title" required maxlength="100"></label>
           <label>Topic <input id="t-topic" maxlength="50"></label>
           <label>Opens <input id="t-opens" type="datetime-local" required></label>
           <label>Closes <input id="t-closes" type="datetime-local" required></label>
           <label>Duration in minutes (999999 = no limit) <input id="t-duration" type="number" min="1" max="999999" value="30" required></label>
-          <label id="t-file-label">Questions CSV (question,option_a,option_b,option_c,option_d,correct)
-            <input id="t-file" type="file" accept=".csv,text/csv"></label>
+          </fieldset>
+          <fieldset id="t-questions">
+            <legend>Questions</legend>
+            <div class="choices">
+              <label><input type="radio" name="q-source" id="q-type" checked> Type questions</label>
+              <label><input type="radio" name="q-source" id="q-import"> Import CSV</label>
+            </div>
+            <div id="q-editor">
+              <p class="muted">“Line” is the number used in error messages. Completely empty questions are skipped.</p>
+              <div id="q-rows"></div>
+              <button type="button" class="secondary" id="q-add">+ Add question</button>
+            </div>
+            <label id="t-file-label" hidden>Questions CSV (question,option_a,option_b,option_c,option_d,correct)
+              <input id="t-file" type="file" accept=".csv,text/csv"></label>
+          </fieldset>
           <div class="buttons">
             <button type="submit" class="primary" id="t-save">Create test</button>
             <button type="button" class="secondary" id="t-cancel" hidden>Cancel editing</button>

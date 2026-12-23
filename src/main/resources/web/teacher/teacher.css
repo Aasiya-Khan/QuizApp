@@ -22,8 +22,8 @@ td.num { font-variant-numeric: tabular-nums; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px 16px; }
 .grid label { font-weight: 600; overflow-wrap: anywhere; }
 .grid input { margin-top: 4px; font-size: 18px; }
-.grid .buttons { display: flex; gap: 10px; align-items: end; }
-.grid .buttons .primary { width: auto; padding: 0 24px; margin: 0; }
+#test-form .buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+#test-form .buttons .primary { width: auto; padding: 0 24px; margin: 0; }
 .status-live { color: #a15c00; font-weight: 700; }
 .status-done { color: #1b7f3b; font-weight: 700; }
 .status-off { color: #b3261e; font-weight: 700; }
@@ -45,3 +45,19 @@ tr.hard td { background: #fdecea; }
 .level-easy { color: #1b7f3b; font-weight: 700; }
 .row p.muted { flex: 1 1 400px; margin: 0; }
 h2 { margin-top: 28px; }
+/* S14: the question editor in the test form */
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+legend { padding: 0; margin: 20px 0 8px; font-size: 20px; font-weight: 700; }
+.choices { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.choices label { display: flex; align-items: center; gap: 8px; min-height: 48px; margin: 0; cursor: pointer; }
+.choices input { width: 22px; height: 22px; min-height: 0; margin: 0; }
+.question { background: #fff; border-radius: 12px; padding: 14px 16px; margin-bottom: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.question-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.question textarea { display: block; width: 100%; min-height: 48px; margin-top: 4px; padding: 10px 14px; font: inherit;
+                     border: 2px solid #b8c2cc; border-radius: 10px; resize: vertical; field-sizing: content; }
+.question textarea:focus, select:focus { outline: 3px solid #7fb2e5; border-color: #1f4e79; }
+.question select { display: block; margin-top: 4px; }
+.question textarea { font-weight: 400; }
+.question .grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 0 16px; }
+.notice { white-space: pre-line; }   /* an import error lists one problem per line */

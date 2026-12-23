@@ -798,3 +798,16 @@
   - The JSON names are camelCase like the rest of the API; the database columns are `question_text`, `option_a`, `correct_option`.
   - The answer contains the correct options. The `before("/api/teacher/*")` check runs first, so a student can't read it.
 - **Learned:** _(to write in my own words)_
+
+## S14-02 · Type questions in the New test form (23 Dec)
+- **Did:**
+  - `web/teacher`: the New test form has a Questions part with "Type questions" (default) or "Import CSV".
+  - Each typed question has its text, options A–D, the correct option and "Remove"; "+ Add question" adds an empty one.
+  - On "Create test", `teacher.js` builds CSV text (`editorCsv`) and sends it in the same `csv` field as before.
+  - Typed questions that aren't saved are only thrown away after a confirmation.
+- **Why:** a teacher can make a short test without opening Excel. No server code changed: `ImportService` checks typed and imported questions with the same rules.
+- **Notes:**
+  - `csvCell` puts text with a comma, a quote or a line break in quotes and doubles quotes inside it: `He said "hi"` becomes `"He said ""hi"""`. `CsvParser` does the reverse.
+  - Error messages name the CSV line, so each question shows its line: question 1 is line 2, because line 1 is the header.
+  - A row with nothing in it is skipped by the server, like an empty row in a file.
+- **Learned:** _(to write in my own words)_
