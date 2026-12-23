@@ -1,180 +1,261 @@
 # QuizApp v3
 
-> **v3.0** (branch `v3`, sprint S12): everything in v2, plus **exam integrity** (suspected-cheating flags) and
-> **question difficulty**. See section 5a, `docs/ROADMAP_V3.md` and `docs/FRD_V3.md`.
-> v3 uses its own database `quizapp_v3`, data folder `~/QuizApp-v3` and app name "QuizApp v3", so it installs next to v2.
+**Timed classroom tests over the local network, with no internet needed.** The teacher's laptop hosts the class.
+Students join from a laptop (desktop app) or a phone (any browser) on the same Wi-Fi or phone hotspot. The server keeps
+the correct answers, runs the clock and does all the marking.
 
-Offline classroom tests. The teacher's laptop hosts the class; students take timed multiple-choice tests on their
-laptops (desktop app) or phones (any browser) over the local network: classroom Wi-Fi or a phone hotspot. No internet,
-no MySQL and no SQL needed. The server holds the correct answers and does all the marking.
+[Download](https://github.com/Aasiya-Khan/QuizApp/releases) · [Requirements](docs/FRD_V3.md) ·
+[Roadmap](docs/ROADMAP_V3.md) · [Every step explained](docs/LEARNING_LOG.md)
 
-**Stack:** Java 17 · Maven · Swing (FlatLaf) · Javalin (HTTP + WebSockets) · H2 (built in) or MySQL 8 · ZXing ·
-plain HTML/CSS/JS · JUnit 5 · jpackage + GitHub Actions
-**Layers:** GUI / web page → API (`api/`) → Service (`service/`, all rules) → DAO (`dao/`) → database.
-Plan and status: [docs/ROADMAP_V2.md](docs/ROADMAP_V2.md) · requirements: [docs/FRD_V2.md](docs/FRD_V2.md) ·
-every step explained: [docs/LEARNING_LOG.md](docs/LEARNING_LOG.md). (v1.1 stays on branch `main`.)
+**Contents:** [What's new](#whats-new-in-v3) · [Install](#install) · [Teacher](#teacher-host-a-class) ·
+[Students](#students-take-a-test) · [Dashboard](#teacher-dashboard) · [Leaving the test](#suspected-cheating-flags) ·
+[Difficulty](#question-difficulty) · [Problems](#if-something-does-not-work) · [How it works](#how-it-works) ·
+[Data](#data-and-database) · [Security](#security) · [API](#api) · [Develop](#develop-test-and-release) ·
+[Limits](#known-limits)
 
-## 1. Install
+## What's new in v3
 
-Download from the GitHub Releases (latest: `v2.0`): `QuizApp-<version>-macos-intel.dmg` (Intel Mac),
-`-macos-arm64.dmg` (Apple-silicon Mac) or `-windows.exe`. Java is inside. The apps are not signed:
-- **Mac:** open the .dmg, drag QuizApp to Applications, the first time **right-click → Open**.
-- **Windows:** **More info → Run anyway**; installs for the current user, no administrator needed.
+- **Suspected-cheating flags:** the teacher sees who left the test, how often and for how long.
+- **Question difficulty:** each question is labelled Easy, Medium or Hard from the students' real answers.
+- **New host screen:** a big address, a QR code and one main button.
+- **Installs next to v2:** v3 has its own app name ("QuizApp v3"), database and data folder. Both use port 8080, so host
+  with only one of them at a time.
 
-Students on phones install nothing.
+Everything from v2 is still here: phone page, QR code, automatic class list, live view, CSV import and export, and a
+built-in database.
 
-## 2. Teacher: host a class
+## Install
 
-1. Open QuizApp → **Host a class**. The first time, choose a teacher password (8+ characters); later, type it.
-2. The host screen shows:
-   - the **phone address** in big text, e.g. `http://10.69.126.103:8080`, and a **QR code** for it;
-   - the Server IP for laptops; the **class name** (type a name → **Rename**);
-   - a firewall hint if needed (Mac: click **Allow** when macOS asks about incoming connections).
-3. Add students and tests: **Import class list (CSV)…** (`student_id,name`) and **Import a test (CSV)…** (title,
-   topic, opens / closes as `2026-12-22 09:00`, minutes, and a questions file
-   `question,option_a,option_b,option_c,option_d,correct`, see `docs/sample_test.csv`). Every row is checked first; any
-   problem is listed with its line number and nothing is saved. Or use the dashboard (below).
-4. **Open teacher dashboard** for results, tests, the class and the Live view. **Stop hosting** (or closing the window)
-   stops the server.
+Download the file for your computer from [Releases](https://github.com/Aasiya-Khan/QuizApp/releases). Java is included.
 
-## 3. Students
-
-- **Phone:** join the same Wi-Fi / hotspot, scan the QR code (or type the address with `http://`), log in with the
-  student ID → test list with live countdowns → **Start** → tap answers ("Saved ✓") → **Submit**, or the page
-  submits by itself at 00:00 → score and ✓/✗ review.
-- **Laptop (desktop app):** QuizApp → **Join a class** → choose the class from **Classes on this network** (or type
-  the Server IP) → student ID. Same rules and result screen.
-- **Reload, locked phone, flat battery:** open the page again (log in again if asked): the same test continues with the
-  answers saved so far. The time keeps running, so nobody gains time. If the time ran out while the phone was locked,
-  the answers saved before the deadline are marked.
-- **Rules (all checked by the server, with the server's clock):** a test can only be started while it is open; one
-  attempt per student; the deadline is start + duration, but never after the test closes; 30 s grace for slow
-  networks; questions and options are shuffled per attempt; correct answers are shown only after the test closes.
-
-## 4. Teacher dashboard (`http://<IP>:8080/teacher`)
-
-Log in with the teacher password (on the host computer or any device on the class network).
-- **Live:** every student of the class with Not started / Logged in / Writing / Disconnected (silent 30 s) / Time up /
-  Submitted, time left, answers so far and score, updated the moment it happens (WebSocket). If the connection drops,
-  it reconnects by itself and reloads.
-- **Results:** per test, score, % and status; class average; **Export CSV** (opens in Excel); **Reset** an attempt so a
-  student can start again.
-- **Tests:** create (with the questions CSV), **Edit** title / topic / window / minutes (e.g. 10 more minutes while they
-  write), **New questions…** (only before anyone started), **Delete**.
-- **Class:** add, remove (also removes their results) or import students.
-
-## 5. Database
-
-`db.type` in `db.properties` (next to the app, or `src/main/resources/` in IntelliJ):
-- `h2` (default; the installed app has no `db.properties`): one file, `~/QuizApp-v3/data/quizapp.mv.db`; the tables are
-  created on the first run. **Back up** by copying `~/QuizApp-v3/` while QuizApp is closed.
-- `mysql`: `db.host`, `db.port`, `db.name=quizapp_v3`, `db.user`, `db.password` (never committed).
-
-Other files in `~/QuizApp-v3/`: `teacher.properties` (the salted PBKDF2 hash of the teacher password, never the password)
-and `host.properties` (the class name).
-
-## 6. Network and firewall
-
-| Port | What | Who must allow incoming |
+| Computer | File | First time you open it |
 |---|---|---|
-| TCP 8080 | the server: student API, phone page, dashboard, Live WebSocket | the **host** |
-| UDP 8081 | "a class is here" broadcast every 2 s | each **student laptop** (for the class list) |
+| Mac, Apple silicon (M1 or newer) | `QuizApp-<tag>-macos-arm64.dmg` | drag to Applications, then right-click → **Open** |
+| Mac, Intel | `QuizApp-<tag>-macos-intel.dmg` | the same |
+| Windows | `QuizApp-<tag>-windows.exe` | **More info → Run anyway**; no administrator needed |
 
-Mac: click **Allow** when asked, or System Preferences → Security & Privacy → Firewall → Firewall Options → QuizApp →
-Allow (macOS 13+: System Settings → Network → Firewall → Options). Windows: allow QuizApp on **Private networks**.
-Some school / public Wi-Fi isolates devices from each other: then use a phone hotspot or your own router.
+The extra click is needed because the apps are not signed. **Students on phones install nothing.**
 
-## 7. Security in short
+## Teacher: host a class
 
-- Students never get database access; the student app and the phone page only talk HTTP. Correct answers never leave
-  the server before the test closes. Marking happens on the server.
-- Student login: a random token (UUID) per login. Teacher login: an **HttpOnly, SameSite=Strict** cookie (8 h); every
-  change needs the header `X-QuizApp: 1` (CSRF); the Live WebSocket checks the cookie and the Origin; 5 wrong
-  passwords lock that device for 5 minutes.
-- The pages never insert text as HTML (no XSS); CSV export defuses Excel formulas; installers are checked for secrets
-  (`packaging/check-no-secrets.sh`).
-- **Limit:** plain HTTP. On a network you don't trust, use the dashboard on the host computer itself.
+1. Open QuizApp v3 → **Host a class**. The first time, choose a teacher password (8+ characters).
+2. Type a **class name** and press **Rename**, so students can recognise your class.
+3. Add your students and a test:
+   - **Import class list…**: a CSV with `student_id,name`.
+   - **Import a test…**: title, topic, opening and closing time (`2026-12-22 09:00`), minutes, and a CSV with
+     `question,option_a,option_b,option_c,option_d,correct`. Example: [docs/sample_test.csv](docs/sample_test.csv).
+   - Every row is checked first. If anything is wrong, you see the line numbers and nothing is saved.
+4. Show students the **QR code** or the **phone address**, e.g. `http://10.69.126.103:8080`.
+5. Press **Open teacher dashboard** to watch the test and see results.
 
-## 5a. v3: exam integrity and question difficulty
+**Stop hosting**, or closing the window, stops the server.
 
-**Suspected-cheating flags.** Students MAY leave the test; nothing is blocked and nothing is submitted for them.
-Every time they are away for **more than 2 seconds**, it is recorded and flagged. Shorter blips (a system popup) are
-ignored; the 2 s threshold is one constant on the server (`FocusRules.MAX_IGNORED_MS`). The teacher decides what a
-flag means: it is evidence, not proof, so the dashboard always says "suspected".
-- **Desktop app:** the test opens full screen. Losing the window focus (another app, Alt-Tab / Cmd-Tab) or minimising
-  the window counts as leaving. A dialog of QuizApp itself does not count.
-- **Phone page:** the page being hidden (another app or tab, the phone locked) or closed counts as leaving.
-- **Reporting:** on return, the device sends `left at / back at`. The server uses only the differences, puts them on its
-  own clock, checks that the attempt is the student's own, ignores reports after the submit, and counts time only
-  until the deadline. Still away when the time runs out? It is reported just before the automatic submit.
-- **Student:** sees "Leaving the test is recorded." when they come back.
-- **Teacher:**
-  - **Live:** a red **⚠ Suspected cheating (N times, total Xs)** badge, updated the moment it happens.
-  - **Results:** the same badge; click it to see each time away.
-  - **CSV:** columns `suspected_cheating_flags`, `seconds_away`, `times_away`.
+## Students: take a test
 
-**Question difficulty** (Results tab, under the results). Per question: how many students answered it, how many got it
-right, and % correct (right ÷ answered, rounded down). Labels: **Easy** ≥ 80%, **Medium** 50–79%, **Hard** < 50%,
-hardest first, Hard rows highlighted. **Export difficulty CSV** gives a second file. The answers are stored when a test
-is submitted, so only attempts submitted in v3 count.
+- **Phone:** join the class Wi-Fi or hotspot, scan the QR code and log in with your student ID.
+- **Laptop:** open QuizApp v3 → **Join a class** → choose the class from the list (or type the Server IP) → student ID.
 
-**Limitation, on purpose:** Java (and a web page) cannot block Alt-Tab / Cmd-Tab, other apps, a second device or
-screenshots. QuizApp **flags** leaving but does not **lock** the computer, and a changed app could simply not report.
-For a real lockdown, run the test in [Safe Exam Browser](https://safeexambrowser.org/) on the students' laptops.
+Press **Start**, answer, then **Submit**. At 00:00 the test submits by itself. You see your score at once; the correct
+answers appear only after the test closes.
 
-**Existing MySQL database from before S12:** run `sql/migrations/v3_s12.sql` once. It adds `focus_events` and `answers`
-and deletes nothing. The built-in H2 database adds them by itself.
+**The rules** (checked by the server, on the server's clock):
+- A test can be started only while it is open, and only once per student.
+- The deadline is start time + minutes, but never later than the closing time. Slow networks get 30 s of grace.
+- Questions and options are shuffled for each student.
+- **Reload, locked phone or flat battery?** Open the page again: the same test continues with the saved answers. The
+  time keeps running.
 
-## 8. API
+## Teacher dashboard
 
-Errors are `{"error":"…"}` with 400 / 401 / 403 / 404 / 409 / 429 / 503. Times look like `2026-12-21T10:00:00`
-(server clock); the teacher API's forms use `2026-12-22 09:00`.
+Open `http://<host IP>:8080/teacher` on the host computer, or on any device on the class network, and log in with the
+teacher password.
 
-| Student (token: `Authorization: Bearer <token>`) | |
+| Tab | What you can do |
 |---|---|
-| `GET /api/health`, `GET /api/time` | no token |
-| `POST /api/login` `{"studentId":"S101"}` | → `{"token","studentId","name"}` |
-| `GET /api/quizzes` | list with status OPEN / UPCOMING / CLOSED and `alreadyAttempted` |
-| `POST /api/quizzes/{id}/start` | attempt, deadline, serverNow, shuffled questions (no answers), `savedAnswers` |
-| `PUT /api/attempts/{id}/answers` `{"answers":{"12":"B"}}` | autosave, refused after the deadline |
-| `POST /api/attempts/{id}/submit` | score, review (answers only after closing) |
+| **Live** | See each student's state (Not started, Logged in, Writing, Disconnected, Time up, Submitted), time left, answers so far, score and flags, updated as it happens |
+| **Results** | Scores, class average and question difficulty; **Export CSV** for Excel; **Reset** an attempt so a student can start again |
+| **Tests** | Create, edit (e.g. give 10 more minutes during the test), replace the questions before anyone starts, delete |
+| **Class** | Add, import or remove students (removing a student also removes their results) |
+
+## Suspected-cheating flags
+
+Students can leave the test; nothing is blocked. Each time they are away for **more than 2 seconds**, it is recorded.
+
+- **On a laptop**, leaving means switching to another app or minimising the window. The test opens full screen.
+- **On a phone**, it means switching app or tab, locking the phone or closing the page.
+- **The student** sees "Leaving the test is recorded." when they come back.
+- **The teacher** sees **⚠ Suspected cheating (N times, total Xs)** in Live and Results. In Results, click it to see each
+  time away. The CSV has the columns `suspected_cheating_flags`, `seconds_away` and `times_away`.
+
+> **A flag is evidence, not proof.** A phone call also makes a student leave the page. The teacher decides what it means.
+
+**QuizApp flags; it does not lock.** It cannot block other apps, a second device or screenshots, and a modified app could
+simply not report. For a real lockdown, use [Safe Exam Browser](https://safeexambrowser.org/) on the students' laptops.
+
+## Question difficulty
+
+In **Results**, under the scores, hardest questions first:
+
+| Label | Students who got it right |
+|---|---|
+| **Easy** | 80% or more |
+| **Medium** | 50–79% |
+| **Hard** (highlighted) | below 50% |
+
+The percentage is right answers ÷ students who answered, rounded down. **Export difficulty CSV** saves the list. Only
+tests submitted in v3 count, because v2 did not store the individual answers.
+
+## If something does not work
+
+| Problem | Try this |
+|---|---|
+| Phone cannot open the page | Same Wi-Fi or hotspot as the host? Type the address with `http://`, not `https://` |
+| Nobody can connect | Allow incoming connections on the **host** (below); the host screen has **Students can't connect?** |
+| The class is missing from the laptop's list | Allow QuizApp on the **student's laptop** too, or type the Server IP |
+| Still nothing on school or public Wi-Fi | The Wi-Fi may keep devices apart. Use a phone hotspot or your own router |
+| The host screen says "No network" | Turn on Wi-Fi or the hotspot, then **Stop hosting** and host again |
+
+**Firewall**
+- **Mac:** click **Allow** when asked. Later: System Settings → Network → Firewall → Options (macOS 12 and older: System
+  Preferences → Security & Privacy → Firewall → Firewall Options).
+- **Windows:** allow QuizApp on **Private networks**.
+
+| Port | Used for | Must be allowed on |
+|---|---|---|
+| TCP 8080 | student app, phone page, dashboard | the host |
+| UDP 8081 | "a class is here" message, every 2 s | each student laptop |
+
+## How it works
+
+```text
+Desktop app (Swing)      Phone page / dashboard (HTML, CSS, JS)
+          \                   /
+           HTTP + WebSocket (port 8080)
+                    |
+              API      api/       receives requests, sends JSON
+                    |
+              Service  service/   all the rules: time, marking, flags
+                    |
+              DAO      dao/       all the SQL
+                    |
+              Database            H2 (built in) or MySQL 8
+```
+
+**Think of a restaurant:** the screen is the waiter, the Service is the chef, the DAO is the storeroom clerk and the
+database is the storeroom. The waiter never walks into the storeroom.
+
+**Example, a student leaves the test for 10 seconds:**
+1. The phone page notices it was hidden and, on return, sends `POST /api/attempts/{id}/focus-events`.
+2. The API checks the student's login token and passes the times to the Service.
+3. The Service checks that the attempt belongs to this student and that they were away for more than 2 s.
+4. The DAO saves one row in the table `focus_events`.
+5. The teacher's Live tab gets a WebSocket message and shows the badge.
+
+**Built with:** Java 17 · Maven · Swing (FlatLaf) · Javalin · H2 / MySQL 8 · ZXing (QR codes) · JUnit 5 · jpackage ·
+GitHub Actions
+
+## Data and database
+
+Everything is in the folder `QuizApp-v3` in your home folder:
+
+| File | Contents |
+|---|---|
+| `data/quizapp.mv.db` | the H2 database: students, tests, results |
+| `teacher.properties` | a salted hash of the teacher password, never the password itself |
+| `host.properties` | the class name |
+
+**Back up:** close QuizApp, then copy the whole folder.
+
+**Use MySQL instead (optional):** put a `db.properties` next to the app (in IntelliJ: `src/main/resources/`) with
+`db.type=mysql`, `db.host`, `db.port`, `db.name=quizapp_v3`, `db.user` and `db.password`. Git ignores this file: never
+commit it. If your MySQL database is from before v3.0, run
+[sql/migrations/v3_s12.sql](sql/migrations/v3_s12.sql) once; it adds two tables and deletes nothing. H2 updates itself.
+
+## Security
+
+- **Answers stay on the server** until the test closes, and marking happens there.
+- **Students never touch the database.** The app and the phone page only talk HTTP, with a random token per login.
+- **Teacher login:** an HttpOnly, SameSite=Strict cookie for 8 hours. Five wrong passwords lock that device for 5 minutes.
+- **Against web attacks:** changes need the header `X-QuizApp: 1` (CSRF), pages never insert text as HTML (XSS), the Live
+  WebSocket checks the cookie and the Origin, and CSV exports defuse Excel formulas.
+- **Installers** are checked for passwords and settings files before release.
+- **Weak point:** plain HTTP is not encrypted. On a network you don't trust, open the dashboard only on the host computer.
+
+## API
+
+Errors look like `{"error":"…"}` with status 400, 401, 403, 404, 409, 429 or 503. Times use the server's clock.
+
+<details>
+<summary><b>Student API</b>: header <code>Authorization: Bearer &lt;token&gt;</code></summary>
+
+| Request | What it does |
+|---|---|
+| `GET /api/health`, `GET /api/time` | is the server there, and its time (no token) |
+| `POST /api/login` | `{"studentId":"S101"}` → token and name (no token) |
+| `GET /api/quizzes` | tests: OPEN, UPCOMING or CLOSED, and whether already attempted |
+| `POST /api/quizzes/{id}/start` | deadline, shuffled questions without answers, saved answers |
+| `PUT /api/attempts/{id}/answers` | autosave `{"answers":{"12":"B"}}`; refused after the deadline |
+| `POST /api/attempts/{id}/submit` | score and review |
 | `GET /api/attempts/{id}/result` | the result again |
-| `POST /api/heartbeat` | "still here" (every 10 s while writing) |
-| `POST /api/attempts/{id}/focus-events` `{"leftAt","backAt","sentAt"}` (device ms) | v3: left the test → `{"recorded":true\|false}` |
+| `POST /api/heartbeat` | "still here", every 10 s while writing |
+| `POST /api/attempts/{id}/focus-events` | **v3:** left the test: `{"leftAt","backAt","sentAt"}` in device ms |
 
-| Teacher (cookie `quizapp_teacher`; changes need `X-QuizApp: 1`) | |
+</details>
+
+<details>
+<summary><b>Teacher API</b>: cookie <code>quizapp_teacher</code>; changes also need <code>X-QuizApp: 1</code></summary>
+
+| Request | What it does |
 |---|---|
-| `POST /api/teacher/login` `{"password"}`, `POST /api/teacher/logout`, `GET /api/teacher/me` | |
-| `GET`/`POST /api/teacher/quizzes`, `PUT`/`DELETE /api/teacher/quizzes/{id}`, `PUT …/{id}/questions` | tests |
-| `GET /api/teacher/quizzes/{id}/results`, `…/results.csv`, `DELETE /api/teacher/attempts/{id}` | results, reset |
-| `GET /api/teacher/quizzes/{id}/live` + WebSocket `/ws/teacher` | snapshot + pushed events (v3: `focus`) |
-| `GET /api/teacher/quizzes/{id}/difficulty`, `…/difficulty.csv` | v3: question difficulty, hardest first |
-| `GET`/`POST /api/teacher/students`, `POST …/students/import`, `DELETE …/students/{id}` | class list |
+| `POST /api/teacher/login`, `POST /api/teacher/logout`, `GET /api/teacher/me` | log in, log out, who am I |
+| `GET` / `POST /api/teacher/quizzes` | list or create tests |
+| `PUT` / `DELETE /api/teacher/quizzes/{id}`, `PUT …/{id}/questions` | edit, delete, replace questions |
+| `GET /api/teacher/quizzes/{id}/results`, `…/results.csv` | results |
+| `DELETE /api/teacher/attempts/{id}` | reset an attempt |
+| `GET /api/teacher/quizzes/{id}/live`, WebSocket `/ws/teacher` | live view: first the full picture, then each change |
+| `GET /api/teacher/quizzes/{id}/difficulty`, `…/difficulty.csv` | **v3:** question difficulty, hardest first |
+| `GET` / `POST /api/teacher/students`, `POST …/students/import`, `DELETE …/students/{id}` | class list |
 
-Broadcast (UDP 8081): `{"app":"QuizApp","className":"Class 10B","ip":"10.69.126.103","port":8080}`.
+</details>
 
-## 9. Develop, test, build
+**Class announcement (UDP 8081):** `{"app":"QuizApp","className":"Class 10B","ip":"10.69.126.103","port":8080}`
 
-- IntelliJ: run `com.quizapp.Main` (the app) or `com.quizapp.api.ApiServerMain` (the server alone, in a terminal; with
-  MySQL use `sql/schema.sql` + `sql/seed.sql`, and `sql/results.sql` for results). Do **not** run `sql/lan_setup.sql`:
-  it is for v1 only (students connected straight to MySQL); since v2 students use the API, so no MySQL account for them.
-- Tests: `mvn test` (151 JUnit tests: rules, DAOs on a temporary H2 database, real HTTP and WebSocket round trips).
-- Desktop jar: `mvn package` → `target/quizapp.jar` (no `db.properties` inside).
-- Mac installer: `bash packaging/build-mac.sh` → `target/installer/QuizApp v3-3.0.0.dmg`.
-- Release: push a `v2.*` or `v3.*` tag → GitHub Actions builds both .dmg files and the .exe, checks them for secrets, and
-  attaches them to a GitHub Release (`.github/workflows/installers.yml`).
+## Develop, test and release
 
-**Manual checklist (2–3 phones and a laptop on the hotspot):** host a class; phone 1 scans the QR code, logs in (a wrong
-ID is refused), starts, answers 2, reloads (same questions, answers kept, timer not reset); phone 2 starts and locks
-the screen until 1 minute after 00:00 (only the answers before the deadline count); the laptop joins from the class
-list; the teacher watches the **Live** tab (Writing → Disconnected after 30 s of a dead phone → Submitted) and exports
-the results.
+You need a JDK 17 or newer and Maven.
 
-## 10. Known limits
+| Task | How |
+|---|---|
+| Run the app | `com.quizapp.Main` in IntelliJ |
+| Run only the server | `com.quizapp.api.ApiServerMain` |
+| Run the 151 tests | `mvn test` (uses a temporary H2 database) |
+| Build the jar | `mvn package` → `target/quizapp.jar` |
+| Build the Mac installer | `bash packaging/build-mac.sh` → `target/installer/QuizApp v3-3.0.0.dmg` |
+| Publish a release | push a `v3.*` tag; [GitHub Actions](.github/workflows/installers.yml) builds all three installers and creates the Release |
 
-- Student logins, saved-but-not-submitted answers and the Live "connected" state are kept in the server's memory: if
-  hosting stops, students log in and press Start again (the attempt continues with its original deadline; submitted
-  scores are always in the database).
-- Plain HTTP (no HTTPS); unsigned installers; one class (one database) per host computer at a time.
-- v3 flags: flag, don't lock (see 5a). Not noticed: leaving from inside a QuizApp dialog, a phone page that is never
-  opened again, a second device. A student can still open the same attempt on two devices (planned: FR-48).
+For a new MySQL database, run `sql/schema.sql`, then `sql/seed.sql` for sample data. Don't run `sql/lan_setup.sql`: it
+belongs to v1, where students connected straight to MySQL.
+
+**Branches:** `v3` (this version) · `v2` · `main` (v1.1)
+
+<details>
+<summary><b>Manual test checklist</b> (2 phones and a laptop on one hotspot)</summary>
+
+1. Host a class. Phone 1 scans the QR code; a wrong student ID is refused, the right one works.
+2. Phone 1 starts, answers 2 questions and reloads: same questions, answers kept, timer not reset.
+3. Phone 1 switches to another app for 10 seconds: the Live tab shows the ⚠ badge, and the phone shows the message.
+4. Phone 2 starts and stays locked until 1 minute after 00:00: only the answers saved before the deadline count.
+5. The laptop joins from the class list. The test opens full screen; switching apps for 10 seconds adds a flag.
+6. Turn off a phone's network: Live shows Disconnected after 30 seconds.
+7. After submitting, check the scores, flags and difficulty in Results, and open both CSV files in Excel.
+
+</details>
+
+## Known limits
+
+- **If hosting stops during a test**, students must log in and press Start again. Answers not yet submitted are lost, but
+  the original deadline stays. Submitted results are safe in the database.
+- **One attempt can be open on two devices** at once. Blocking this is planned (FR-48).
+- **Some absences are not noticed:** a phone page that is never opened again, or leaving from inside a QuizApp dialog.
+- **One class per host computer** at a time.
+- **No HTTPS, and the installers are not signed.**

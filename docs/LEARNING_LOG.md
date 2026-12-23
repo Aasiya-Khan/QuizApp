@@ -773,3 +773,9 @@
 - **Did:** `README.md` now says 151 JUnit tests (was 134) and `QuizApp v3-3.0.0.dmg` (was `QuizApp-2.0.0.dmg`).
 - **Why:** both lines were left over from v2.
 - **Learned:** numbers and file names in a README go out of date quietly, so check them against a real test run and build.
+
+## S13-05 · New README for v3 (23 Dec)
+- **Did:** rewrote `README.md` around v3: what's new, install, teacher and student steps, dashboard, flags, difficulty, a problems table, a layer diagram with one traced request, then API and developer notes. The long API tables and the manual checklist fold open.
+- **Why:** the old one was the v2 README with v3 parts added in between (section 5a came after 7, and the download line still said v2.0).
+- **Notes:** the facts come from the old README, `docs/FRD_V3.md` and the button names in `HostPanel`.
+- **Learned:** a README starts with what the reader wants to do (install, host, join); technical details come later.
