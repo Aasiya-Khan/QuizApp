@@ -811,3 +811,16 @@
   - Error messages name the CSV line, so each question shows its line: question 1 is line 2, because line 1 is the header.
   - A row with nothing in it is skipped by the server, like an empty row in a file.
 - **Learned:** _(to write in my own words)_
+
+## S14-03 · "Edit questions" on the Tests tab (23 Dec)
+- **Did:**
+  - "New questions…" is now "Edit questions": it loads the saved questions into the same editor, and "Save questions" sends them all to `PUT …/questions`.
+  - "Import CSV" still works there; it asks before replacing the questions with a file.
+  - If a student has already started, the page shows the server's message unchanged and keeps what was typed.
+- **Why:** fixing one typo used to mean importing the whole file again.
+- **Notes:**
+  - `PUT` replaces the whole list, so removing, adding and changing questions are all the same request.
+  - The page doesn't decide whether editing is allowed. A student could start while the teacher types, so only the server's check at save time counts.
+  - The details part is a `<fieldset>` that is hidden and disabled. Without "disabled", its empty required fields would block the form.
+  - I checked S14-02 and S14-03 in headless Chrome on a temporary H2 database; `~/QuizApp-v3` and MySQL were not used.
+- **Learned:** _(to write in my own words)_

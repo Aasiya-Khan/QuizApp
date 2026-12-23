@@ -421,7 +421,8 @@ function resultFlagCell(r, tr) {
 
 // ---------- tests ----------
 
-let editingId = null;   // null = the form creates a new test
+let editingId = null;           // null = the form creates a new test
+let editingQuestions = false;   // true = the form changes the questions of test editingId, false = its details
 
 // S14: the question editor. It only collects text: the typed questions become CSV text and go through the same
 // requests as a CSV file, so every rule (empty, too long, correct = A-D) is checked in one place, ImportService.
@@ -515,7 +516,7 @@ async function loadTests() {
     const actions = document.createElement('td');
     actions.append(
       smallButton('Edit', () => startEdit(t)),
-      smallButton('New questions…', () => chooseQuestions(t)),
+      smallButton('Edit questions', () => run(() => startQuestions(t))),
       smallButton('Delete', () => run(async () => {
         if (!confirm('Delete "' + t.title + '"' + (t.started ? ' and the results of ' + t.started + ' student(s)' : '')
             + '? This cannot be undone.')) return;
@@ -546,14 +547,34 @@ function startEdit(t) {
   $('t-opens').value = toInput(t.opens);
   $('t-closes').value = toInput(t.closes);
   $('t-duration').value = t.durationMinutes;
-  $('t-questions').hidden = true;       // questions are changed with "New questions…"
+  $('t-questions').hidden = true;       // questions are changed with "Edit questions"
   $('t-save').textContent = 'Save changes';
   $('t-cancel').hidden = false;
   $('t-title').focus();
 }
 
+// S14: loads the saved questions into the editor; "Save questions" replaces all of them. Whether that is still
+// allowed (nobody has started) is decided by the server when saving.
+async function startQuestions(t) {
+  const questions = await api('GET', '/api/teacher/quizzes/' + t.id + '/questions');
+  if (!mayDiscard()) return;
+  resetForm();
+  editingId = t.id;
+  editingQuestions = true;
+  $('test-form-title').textContent = 'Edit questions of "' + t.title + '"';
+  $('t-details').hidden = true;
+  $('t-details').disabled = true;       // disabled: the empty required fields don't block the form
+  setQuestions(questions);
+  $('t-save').textContent = 'Save questions';
+  $('t-cancel').hidden = false;
+  $('q-rows').querySelector('textarea').focus();
+}
+
 function resetForm() {
   editingId = null;
+  editingQuestions = false;
+  $('t-details').hidden = false;
+  $('t-details').disabled = false;
   $('test-form').reset();
   $('test-form-title').textContent = 'New test';
   $('t-questions').hidden = false;
@@ -568,6 +589,7 @@ resetForm();   // starts with one empty question
 $('test-form').addEventListener('submit', (e) => {
   e.preventDefault();
   run(async () => {
+    if (editingQuestions) return saveQuestions();
     const t = { title: $('t-title').value, topic: $('t-topic').value, opens: fromInput($('t-opens').value),
                 closes: fromInput($('t-closes').value), duration: $('t-duration').value };
     if (editingId === null) {
@@ -583,19 +605,14 @@ $('test-form').addEventListener('submit', (e) => {
   });
 });
 
-let questionsFor = null;
-function chooseQuestions(t) {
-  questionsFor = t;
-  $('questions-file').value = '';
-  $('questions-file').click();
-}
-$('questions-file').addEventListener('change', () => run(async () => {
-  const csv = await readFile($('questions-file'));
-  if (!confirm('Replace all questions of "' + questionsFor.title + '" with this file?')) return;
-  const r = await api('PUT', '/api/teacher/quizzes/' + questionsFor.id + '/questions', { csv });
-  notice(r.questions + ' questions saved for "' + questionsFor.title + '".', true);
+async function saveQuestions() {
+  const csv = await questionsCsv();
+  if ($('q-import').checked && !confirm('Replace all questions of this test with the ones in the file?')) return;
+  const r = await api('PUT', '/api/teacher/quizzes/' + editingId + '/questions', { csv });
+  notice(r.questions + ' questions saved.', true);
+  resetForm();
   await loadTests();
-}));
+}
 
 // ---------- class ----------
 
