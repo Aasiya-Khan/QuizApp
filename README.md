@@ -161,7 +161,7 @@ Broadcast (UDP 8081): `{"app":"QuizApp","className":"Class 10B","ip":"10.69.126.
 - Tests: `mvn test` (134 JUnit tests: rules, DAOs on a temporary H2 database, real HTTP and WebSocket round trips).
 - Desktop jar: `mvn package` → `target/quizapp.jar` (no `db.properties` inside).
 - Mac installer: `bash packaging/build-mac.sh` → `target/installer/QuizApp-2.0.0.dmg`.
-- Release: push a `v2.*` tag → GitHub Actions builds both .dmg files and the .exe, checks them for secrets, and
+- Release: push a `v2.*` or `v3.*` tag → GitHub Actions builds both .dmg files and the .exe, checks them for secrets, and
   attaches them to a GitHub Release (`.github/workflows/installers.yml`).
 
 **Manual checklist (2–3 phones and a laptop on the hotspot):** host a class; phone 1 scans the QR code, logs in (a wrong

@@ -763,3 +763,8 @@
   - A branch push only builds; a tag push builds and then creates the Release.
   - jpackage names the launcher settings file after the app: "QuizApp v3" gives `QuizApp v3.cfg`. Any other unexpected file still fails the check.
 - **Learned:** a workflow runs only for the branches and tags it lists. Renaming the app can break a script that expects the old name, so try the build before tagging.
+
+## S13-03 · README: releases for v3 tags (23 Dec)
+- **Did:** the "Release" line in `README.md` now says a `v2.*` or `v3.*` tag builds the installers.
+- **Why:** S13-02 changed the workflow, so the README was out of date.
+- **Learned:** when a build rule changes, the document that explains it must change too.
