@@ -1,4 +1,4 @@
-# Builds the installers on GitHub's computers (CI/CD) and, for a v2.* tag, attaches them to a GitHub Release.
+# Builds the installers on GitHub's computers (CI/CD) and, for a v2.* or v3.* tag, attaches them to a GitHub Release.
 #   macOS: QuizApp-<tag>-macos-intel.dmg and -macos-arm64.dmg (Intel Macs and Apple-silicon Macs need different Java)
 #   Windows: QuizApp-<tag>-windows.exe
 # Every installer bundles its own Java. No secrets are used to BUILD: db.properties is git-ignored, so it is not even
@@ -8,9 +8,9 @@ name: Installers
 
 on:
   push:
-    tags: ['v2.*']
-    # also build (without a release) when the packaging changes on branch v2, to test it before tagging
-    branches: [v2]
+    tags: ['v2.*', 'v3.*']
+    # also build (without a release) when the packaging changes on branch v2 or v3, to test it before tagging
+    branches: [v2, v3]
     paths: ['packaging/**', '.github/workflows/installers.yml']
   workflow_dispatch:
 
@@ -75,7 +75,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v2.')
+    if: startsWith(github.ref, 'refs/tags/v2.') || startsWith(github.ref, 'refs/tags/v3.')
     needs: [mac, windows]
     runs-on: ubuntu-latest
     permissions:

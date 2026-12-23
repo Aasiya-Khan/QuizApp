@@ -753,3 +753,13 @@
   - BoxLayout stretches a panel that has no maximum size, so the address row overrides `getMaximumSize()` to stay as big as its contents. The first try fixed the size before the address was set, which cut it to "http://1", and only the PNG check showed it.
   - Behaviour is unchanged: same buttons, same imports, same server.
 - **Learned:** good UI is mostly about order: one big thing to look at, one main button, and the rest quieter. Swing can do it with a few colours, spacing and rounded panels.
+
+## S13-02 · Installers and GitHub Release for v3 tags (23 Dec)
+- **Did:**
+  - `.github/workflows/installers.yml`: runs for `v3.*` tags as well as `v2.*`, and for packaging changes on branch `v3`; the release job also accepts `refs/tags/v3.`.
+  - `packaging/check-no-secrets.sh`: also allows the launcher file `QuizApp v3.cfg`.
+- **Why:** the workflow listened only for v2, so tag `v3.0` built nothing. The secrets check knew only the old name `QuizApp.cfg`, so it stopped every v3 build.
+- **Notes:**
+  - A branch push only builds; a tag push builds and then creates the Release.
+  - jpackage names the launcher settings file after the app: "QuizApp v3" gives `QuizApp v3.cfg`. Any other unexpected file still fails the check.
+- **Learned:** a workflow runs only for the branches and tags it lists. Renaming the app can break a script that expects the old name, so try the build before tagging.

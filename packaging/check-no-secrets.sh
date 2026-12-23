@@ -5,7 +5,7 @@
 #   1. no secret FILES inside the jar (db.properties, config.properties, teacher.properties, H2 databases, keys, .env);
 #   2. no QuizApp settings line (db.host=, db.user=, db.password=, teacher.password.hash= ...) in any text settings
 #      file inside the jar: that would be db.properties or teacher.properties copied in under another name;
-#   3. the app folder holds only quizapp.jar and jpackage's own launcher settings (QuizApp.cfg).
+#   3. the app folder holds only quizapp.jar and jpackage's own launcher settings (QuizApp.cfg, or "QuizApp v3.cfg" for v3).
 # It never prints a password: it prints only the NAME of the file that failed.
 set -euo pipefail
 
@@ -34,7 +34,7 @@ done < <(find "$TMP" -type f \( -name '*.properties' -o -name '*.cfg' -o -name '
 
 if [ -n "$APP_DIR" ]; then
     echo "Checking the app folder $APP_DIR ..."
-    OTHER="$(find "$APP_DIR" -type f ! -name quizapp.jar ! -name 'QuizApp.cfg' ! -name '.jpackage.xml')"
+    OTHER="$(find "$APP_DIR" -type f ! -name quizapp.jar ! -name 'QuizApp.cfg' ! -name 'QuizApp v3.cfg' ! -name '.jpackage.xml')"
     if [ -n "$OTHER" ]; then
         echo "FAIL: unexpected files next to the jar:"
         echo "$OTHER"
