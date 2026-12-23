@@ -13,6 +13,10 @@ the correct answers, runs the clock and does all the marking.
 [Data](#data-and-database) · [Security](#security) · [API](#api) · [Develop](#develop-test-and-release) ·
 [Limits](#known-limits)
 
+![Live tab of the teacher dashboard: ten students with their status, time left, score and two suspected-cheating badges](docs/images/dashboard-live.png)
+
+*The teacher's Live view during a test. All names and data in these pictures are invented.*
+
 ## What's new in v3
 
 - **Suspected-cheating flags:** the teacher sees who left the test, how often and for how long.
@@ -38,6 +42,8 @@ The extra click is needed because the apps are not signed. **Students on phones 
 
 ## Teacher: host a class
 
+<img src="docs/images/host-screen.png" width="720" alt="Host screen with the class name, the phone address, a QR code and the buttons for the dashboard and imports">
+
 1. Open QuizApp v3 → **Host a class**. The first time, choose a teacher password (8+ characters).
 2. Type a **class name** and press **Rename**, so students can recognise your class.
 3. Add your students and a test:
@@ -51,6 +57,8 @@ The extra click is needed because the apps are not signed. **Students on phones 
 **Stop hosting**, or closing the window, stops the server.
 
 ## Students: take a test
+
+<img src="docs/images/phone-test.png" width="280" alt="Test on a phone: time left, 3 of 5 answered, Saved, and two questions with the chosen option highlighted">
 
 - **Phone:** join the class Wi-Fi or hotspot, scan the QR code and log in with your student ID.
 - **Laptop:** open QuizApp v3 → **Join a class** → choose the class from the list (or type the Server IP) → student ID.
@@ -87,6 +95,8 @@ Students can leave the test; nothing is blocked. Each time they are away for **m
 - **The teacher** sees **⚠ Suspected cheating (N times, total Xs)** in Live and Results. In Results, click it to see each
   time away. The CSV has the columns `suspected_cheating_flags`, `seconds_away` and `times_away`.
 
+![Results tab: scores, and one student's badge opened to show three times away](docs/images/dashboard-results.png)
+
 > **A flag is evidence, not proof.** A phone call also makes a student leave the page. The teacher decides what it means.
 
 **QuizApp flags; it does not lock.** It cannot block other apps, a second device or screenshots, and a modified app could
@@ -101,6 +111,8 @@ In **Results**, under the scores, hardest questions first:
 | **Easy** | 80% or more |
 | **Medium** | 50–79% |
 | **Hard** (highlighted) | below 50% |
+
+![Question difficulty table: one Hard question highlighted at the top, then Medium and Easy](docs/images/question-difficulty.png)
 
 The percentage is right answers ÷ students who answered, rounded down. **Export difficulty CSV** saves the list. Only
 tests submitted in v3 count, because v2 did not store the individual answers.

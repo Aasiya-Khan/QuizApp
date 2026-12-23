@@ -779,3 +779,11 @@
 - **Why:** the old one was the v2 README with v3 parts added in between (section 5a came after 7, and the download line still said v2.0).
 - **Notes:** the facts come from the old README, `docs/FRD_V3.md` and the button names in `HostPanel`.
 - **Learned:** a README starts with what the reader wants to do (install, host, join); technical details come later.
+
+## S13-06 · Screenshots in the README (23 Dec)
+- **Did:** five pictures in `docs/images/`: host screen, test on a phone, Live, Results with the times away, question difficulty. Each has a text description (alt text).
+- **Why:** a picture shows what the app does faster than a paragraph.
+- **Notes:**
+  - The real v3 pages and host panel ran on a temporary H2 database with 10 invented students; `~/QuizApp-v3` was not used.
+  - On the host screen, the IP address, QR code and folder path are examples, so nothing private is published.
+- **Learned:** screenshots in a public project need invented data: names, IP addresses and folder paths can be private too.
